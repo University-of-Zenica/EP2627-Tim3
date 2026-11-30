@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<partnerships>
+
+    <partner name="PartnerA"
+             as2_id="PartnerA_OID"
+             x509_alias="partnera"
+             email="partnera@example.com"/>
+
+    <partner name="PartnerB"
+             as2_id="PartnerB_OID"
+             x509_alias="partnerb"
+             email="partnerb@example.com"/>
+
+    <partnership name="PartnerA-to-PartnerB">
+        <sender name="PartnerA"/>
+        <receiver name="PartnerB"/>
+
+        <pollerConfig enabled="true" mimetype="application/xml"/>
+
+        <attribute name="protocol" value="as2"/>
+        <attribute name="content_transfer_encoding" value="binary"/>
+        <attribute name="subject" value="AS2 XML Document"/>
+        <attribute name="as2_url" value="http://localhost:10081"/>
+        <attribute name="as2_mdn_to" value="partnera@example.com"/>
+        <attribute name="as2_mdn_options"
+                   value="signed-receipt-protocol=optional, pkcs7-signature; signed-receipt-micalg=optional, $attribute.sign$"/>
+
+        <attribute name="encrypt" value="aes256"/>
+        <attribute name="sign" value="SHA-256"/>
+        <attribute name="resend_max_retries" value="3"/>
+    </partnership>
+
+    <partnership name="PartnerB-to-PartnerA">
+        <sender name="PartnerB"/>
+        <receiver name="PartnerA"/>
+
+        <attribute name="reject_unsigned_messages" value="true"/>
+    </partnership>
+
+</partnerships>

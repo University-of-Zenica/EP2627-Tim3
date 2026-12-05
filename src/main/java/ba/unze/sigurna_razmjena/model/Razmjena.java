@@ -15,29 +15,44 @@ import java.time.LocalDateTime;
 public class Razmjena {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    private String trackingId;
     private String messageId;
     private LocalDateTime vrijemeSlanja;
     private LocalDateTime vrijemeMdn;
     private String mdnDisposition;
+    private String mdnMic;
     private String opisGreske;
     private int brojPokusaja;
+    private boolean preuzetoOdOpenAs2;
     @Enumerated(EnumType.STRING) private StatusRazmjene status;
     @ManyToOne(optional = false) private Dokument dokument;
 
     protected Razmjena() {}
     public Razmjena(String messageId, Dokument dokument, StatusRazmjene status, int brojPokusaja) {
         this.messageId = messageId;
+        this.trackingId = messageId;
         this.dokument = dokument;
         this.status = status;
         this.brojPokusaja = brojPokusaja;
     }
+    public Razmjena(String trackingId, Dokument dokument, StatusRazmjene status, int brojPokusaja,
+                    LocalDateTime vrijemeSlanja) {
+        this.trackingId = trackingId;
+        this.dokument = dokument;
+        this.status = status;
+        this.brojPokusaja = brojPokusaja;
+        this.vrijemeSlanja = vrijemeSlanja;
+    }
     public Long getId() { return id; }
+    public String getTrackingId() { return trackingId; }
     public String getMessageId() { return messageId; }
     public LocalDateTime getVrijemeSlanja() { return vrijemeSlanja; }
     public LocalDateTime getVrijemeMdn() { return vrijemeMdn; }
     public String getMdnDisposition() { return mdnDisposition; }
+    public String getMdnMic() { return mdnMic; }
     public String getOpisGreske() { return opisGreske; }
     public int getBrojPokusaja() { return brojPokusaja; }
+    public boolean isPreuzetoOdOpenAs2() { return preuzetoOdOpenAs2; }
     public StatusRazmjene getStatus() { return status; }
     public Dokument getDokument() { return dokument; }
     public void setDokument(Dokument dokument) { this.dokument = dokument; }
@@ -45,7 +60,9 @@ public class Razmjena {
     public void setVrijemeSlanja(LocalDateTime vrijemeSlanja) { this.vrijemeSlanja = vrijemeSlanja; }
     public void setVrijemeMdn(LocalDateTime vrijemeMdn) { this.vrijemeMdn = vrijemeMdn; }
     public void setMdnDisposition(String mdnDisposition) { this.mdnDisposition = mdnDisposition; }
+    public void setMdnMic(String mdnMic) { this.mdnMic = mdnMic; }
     public void setOpisGreske(String opisGreske) { this.opisGreske = opisGreske; }
     public void setBrojPokusaja(int brojPokusaja) { this.brojPokusaja = brojPokusaja; }
+    public void setPreuzetoOdOpenAs2(boolean preuzetoOdOpenAs2) { this.preuzetoOdOpenAs2 = preuzetoOdOpenAs2; }
     public void setStatus(StatusRazmjene status) { this.status = status; }
 }

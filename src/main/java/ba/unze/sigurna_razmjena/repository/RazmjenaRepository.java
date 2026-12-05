@@ -5,11 +5,19 @@ import ba.unze.sigurna_razmjena.model.StatusRazmjene;
 import ba.unze.sigurna_razmjena.model.TipDokumenta;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface RazmjenaRepository extends JpaRepository<Razmjena, Long> {
+    Optional<Razmjena> findFirstByTrackingId(String trackingId);
+    Optional<Razmjena> findFirstByMessageId(String messageId);
+    boolean existsByStatus(StatusRazmjene status);
+    List<Razmjena> findAllByStatus(StatusRazmjene status);
+    List<Razmjena> findByStatusAndVrijemeSlanjaBefore(StatusRazmjene status, LocalDateTime vrijeme);
+    long countByDokument_Id(Long dokumentId);
+
     @Query("select r from Razmjena r join r.dokument d join d.primalac p where " +
             "(:status is null or r.status = :status) and (:tip is null or d.tip = :tip) and " +
             "(:partner is null or lower(p.naziv) like lower(concat('%', :partner, '%'))) and " +

@@ -8,7 +8,7 @@
 <body class="bg-light">
 <nav class="navbar navbar-expand-lg navbar-dark bg-primary"><div class="container">
     <a class="navbar-brand" href="/">Sigurna razmjena</a><div class="navbar-nav">
-        <a class="nav-link" href="/">Početna</a><a class="nav-link" href="/razmjene">Razmjene</a>
+        <a class="nav-link" href="/">Početna</a><a class="nav-link" href="/razmjene">Razmjene</a><a class="nav-link" href="/primljeno">Primljeno</a>
     </div>
 </div></nav>
 <main class="container py-4">
@@ -31,12 +31,16 @@
         </div>
     </form>
     <div class="table-responsive"><table class="table table-striped table-hover bg-white">
-        <thead><tr><th>Vrijeme slanja</th><th>Dokument</th><th>Tip</th><th>Partner</th><th>Status</th><th>MDN disposition</th><th>Pokušaji</th></tr></thead>
+        <thead><tr><th>Vrijeme slanja</th><th>Dokument</th><th>Tip</th><th>Partner</th><th>Status</th><th>OpenAS2 preuzeo</th><th>AS2 Message-ID / ID za praćenje</th><th>Vrijeme MDN-a</th><th>MDN disposition</th><th>MIC</th><th>Pokušaji</th></tr></thead>
         <tbody><tr th:each="r : ${razmjene}">
             <td th:text="${r.vrijemeSlanja != null ? #temporals.format(r.vrijemeSlanja, 'dd.MM.yyyy HH:mm') : '—'}"></td>
             <td th:text="${r.dokument.brojDokumenta}"></td><td th:text="${r.dokument.tip.naziv}"></td><td th:text="${r.dokument.primalac.naziv}"></td>
-            <td th:text="${r.status}"></td><td th:text="${r.mdnDisposition ?: '—'}"></td><td th:text="${r.brojPokusaja}"></td>
-        </tr><tr th:if="${#lists.isEmpty(razmjene)}"><td colspan="7" class="text-center text-secondary">Nema razmjena za odabrane kriterije.</td></tr></tbody>
+            <td th:text="${r.status != null ? r.status.naziv : '—'}"></td>
+            <td th:text="${r.preuzetoOdOpenAs2 ? 'Da' : 'Čeka'}"></td>
+            <td th:text="${r.messageId ?: r.trackingId}"></td>
+            <td th:text="${r.vrijemeMdn != null ? #temporals.format(r.vrijemeMdn, 'dd.MM.yyyy HH:mm:ss') : '—'}"></td>
+            <td th:text="${r.mdnDisposition ?: '—'}"></td><td th:text="${r.mdnMic ?: '—'}"></td><td th:text="${r.brojPokusaja}"></td>
+        </tr><tr th:if="${#lists.isEmpty(razmjene)}"><td colspan="11" class="text-center text-secondary">Nema razmjena za odabrane kriterije.</td></tr></tbody>
     </table></div>
 </main>
 </body></html>

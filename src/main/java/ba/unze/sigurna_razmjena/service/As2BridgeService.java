@@ -1,0 +1,225 @@
+package ba.unze.sigurna_razmjena.service;
+
+import ba.unze.sigurna_razmjena.model.Razmjena;
+import ba.unze.sigurna_razmjena.model.PrimljeniDokument;
+import ba.unze.sigurna_razmjena.model.StatusRazmjene;
+import ba.unze.sigurna_razmjena.repository.PrimljeniDokumentRepository;
+import ba.unze.sigurna_razmjena.repository.RazmjenaRepository;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilderFactory;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class As2BridgeService {
+    private static final Logger log = LoggerFactory.getLogger(As2BridgeService.class);
+    private static final Pattern ORIGINAL_MESSAGE_ID = Pattern.compile("(?im)^(?:Original-Message-ID|ORIGINAL_MESSAGE_ID)\\s*:\\s*(.+?)\\s*$");
+    private static final Pattern DISPOSITION = Pattern.compile("(?im)^(?:Disposition|DISPOSITION)\\s*:\\s*(.+?)\\s*$");
+    private static final Pattern MIC = Pattern.compile("(?im)^(?:Received-content-MIC|MIC)\\s*:\\s*(.+?)\\s*$");
+    private static final Pattern TRACKING_ID_IN_FILENAME = Pattern.compile("PartnerA-PartnerB-(\\d+-\\d+)", Pattern.CASE_INSENSITIVE);
+
+    private final RazmjenaRepository razmjenaRepository;
+    private final PrimljeniDokumentRepository primljeniDokumentRepository;
+    private final Path sent;
+    private final Path mdn;
+    private final Path error;
+    private final Path mdnProcessed;
+    private final Path errorProcessed;
+    private final Path partnerBInbox;
+    private final long mdnTimeoutSeconds;
+    private final String partnerAAs2Id;
+
+    public As2BridgeService(RazmjenaRepository razmjenaRepository,
+                            PrimljeniDokumentRepository primljeniDokumentRepository,
+                            @Value("${as2.folders.sent}") String sent,
+                            @Value("${as2.folders.mdn}") String mdn,
+                            @Value("${as2.folders.error}") String error,
+                            @Value("${as2.folders.mdn-processed}") String mdnProcessed,
+                            @Value("${as2.folders.error-processed}") String errorProcessed,
+                            @Value("${as2.folders.partner-b-inbox}") String partnerBInbox,
+                            @Value("${as2.partner-a-id:PartnerA_OID}") String partnerAAs2Id,
+                            @Value("${as2.mdn-timeout-seconds:120}") long mdnTimeoutSeconds) {
+        this.razmjenaRepository = razmjenaRepository;
+        this.primljeniDokumentRepository = primljeniDokumentRepository;
+        this.sent = Path.of(sent);
+        this.mdn = Path.of(mdn);
+        this.error = Path.of(error);
+        this.mdnProcessed = Path.of(mdnProcessed);
+        this.errorProcessed = Path.of(errorProcessed);
+        this.partnerBInbox = Path.of(partnerBInbox);
+        this.mdnTimeoutSeconds = mdnTimeoutSeconds;
+        this.partnerAAs2Id = partnerAAs2Id;
+    }
+
+    @Scheduled(fixedDelayString = "${as2.poll-interval-ms:3000}")
+    @Transactional
+    public void pratiOpenAs2() {
+        try {
+            Files.createDirectories(sent);
+            pratiSentFolder();
+            obradiFolder(mdn, true);
+            obradiFolder(error, false);
+            uveziPrimljeneDokumente();
+            oznaciIstekle();
+        } catch (IOException ex) {
+            log.error("Ne mogu pristupiti OpenAS2 folderima; provjerite as2.folders putanje.", ex);
+        }
+    }
+
+    private void uveziPrimljeneDokumente() throws IOException {
+        if (!Files.isDirectory(partnerBInbox)) return;
+        try (var paths = Files.walk(partnerBInbox)) {
+            for (Path file : paths.filter(Files::isRegularFile).toList()) {
+                String fileKey = partnerBInbox.relativize(file).toString().replace('\\', '/');
+                if (primljeniDokumentRepository.existsByFileKey(fileKey)) continue;
+                byte[] bytes = Files.readAllBytes(file);
+                String xml = new String(bytes, StandardCharsets.UTF_8).replace("\uFEFF", "").trim();
+                if (!xml.startsWith("<")) continue;
+                ValidationResult validation = validateXml(xml);
+                primljeniDokumentRepository.save(new PrimljeniDokument(fileKey,
+                        file.getFileName().toString(), partnerAAs2Id, LocalDateTime.now(),
+                        validation.valid(), validation.error(), xml));
+            }
+        }
+    }
+
+    private static ValidationResult validateXml(String xml) {
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+            factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+            factory.setXIncludeAware(false);
+            factory.setExpandEntityReferences(false);
+            factory.newDocumentBuilder().parse(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)));
+            return new ValidationResult(true, null);
+        } catch (Exception ex) {
+            return new ValidationResult(false, ex.getMessage());
+        }
+    }
+
+    private record ValidationResult(boolean valid, String error) {}
+
+    private void pratiSentFolder() throws IOException {
+        if (!Files.isDirectory(sent)) return;
+        try (var paths = Files.walk(sent)) {
+            for (Path file : paths.filter(Files::isRegularFile).toList()) {
+                String trackingId = trackingId(file.getFileName().toString());
+                if (trackingId == null) continue;
+                razmjenaRepository.findFirstByTrackingId(trackingId).ifPresent(r -> {
+                    if (!r.isPreuzetoOdOpenAs2()) {
+                        r.setPreuzetoOdOpenAs2(true);
+                        razmjenaRepository.save(r);
+                    }
+                });
+            }
+        }
+    }
+
+    private void obradiFolder(Path folder, boolean mdnFolder) throws IOException {
+        if (!Files.isDirectory(folder)) return;
+        try (var paths = Files.walk(folder)) {
+            for (Path file : paths.filter(Files::isRegularFile).toList()) {
+                try {
+                    obradiFajl(file, mdnFolder);
+                } catch (Exception ex) {
+                    log.warn("Ne mogu obraditi OpenAS2 fajl {}: {}", file, ex.getMessage());
+                }
+            }
+        }
+    }
+
+    @Transactional
+    protected void obradiFajl(Path file, boolean mdnFolder) throws IOException {
+        String body = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+        String originalMessageId = header(ORIGINAL_MESSAGE_ID, body);
+        Optional<Razmjena> match = pronadjiRazmjenu(file.getFileName().toString(), originalMessageId);
+        if (match.isEmpty()) {
+            log.info("OpenAS2 fajl čeka uparivanje s razmjenom: {}", file.getFileName());
+            return;
+        }
+
+        Razmjena razmjena = match.get();
+        if (mdnFolder) {
+            String disposition = header(DISPOSITION, body);
+            if (disposition == null || disposition.isBlank()) return;
+            razmjena.setMessageId(originalMessageId);
+            razmjena.setMdnDisposition(disposition);
+            razmjena.setMdnMic(header(MIC, body));
+            razmjena.setVrijemeMdn(LocalDateTime.now());
+            boolean processed = disposition.toLowerCase(Locale.ROOT).contains("processed");
+            razmjena.setStatus(processed ? StatusRazmjene.POTVRDJENO_MDN : StatusRazmjene.ODBIJENO);
+            razmjena.getDokument().setStatus(razmjena.getStatus());
+            razmjenaRepository.save(razmjena);
+            premjesti(file, mdnProcessed);
+        } else {
+            razmjena.setStatus(StatusRazmjene.GRESKA);
+            razmjena.setOpisGreske(body.isBlank() ? "OpenAS2 je premjestio poruku u error folder." : skrati(body));
+            razmjena.getDokument().setStatus(StatusRazmjene.GRESKA);
+            razmjenaRepository.save(razmjena);
+            premjesti(file, errorProcessed);
+        }
+    }
+
+    private Optional<Razmjena> pronadjiRazmjenu(String fileName, String originalMessageId) {
+        String trackingId = trackingId(fileName);
+        Optional<Razmjena> byTracking = trackingId == null ? Optional.empty()
+                : razmjenaRepository.findFirstByTrackingId(trackingId);
+        if (byTracking.isPresent()) return byTracking;
+        if (originalMessageId != null) {
+            Optional<Razmjena> byMessageId = razmjenaRepository.findFirstByMessageId(originalMessageId);
+            if (byMessageId.isPresent()) return byMessageId;
+        }
+        var pending = razmjenaRepository.findAllByStatus(StatusRazmjene.POSLANO);
+        return pending.size() == 1 ? Optional.of(pending.getFirst()) : Optional.empty();
+    }
+
+    private static String trackingId(String fileName) {
+        Matcher matcher = TRACKING_ID_IN_FILENAME.matcher(fileName);
+        return matcher.find() ? matcher.group(1) : null;
+    }
+
+    @Transactional
+    protected void oznaciIstekle() {
+        LocalDateTime cutoff = LocalDateTime.now().minusSeconds(mdnTimeoutSeconds);
+        for (Razmjena razmjena : razmjenaRepository.findByStatusAndVrijemeSlanjaBefore(StatusRazmjene.POSLANO, cutoff)) {
+            razmjena.setStatus(StatusRazmjene.ISTEKLO);
+            razmjena.setOpisGreske("MDN nije primljen u predviđenom roku.");
+            razmjena.getDokument().setStatus(StatusRazmjene.ISTEKLO);
+        }
+    }
+
+    private static String header(Pattern pattern, String content) {
+        Matcher matcher = pattern.matcher(content);
+        return matcher.find() ? matcher.group(1).trim() : null;
+    }
+
+    private static String skrati(String text) {
+        String clean = text.replaceAll("\\s+", " ").trim();
+        return clean.length() <= 1000 ? clean : clean.substring(0, 1000);
+    }
+
+    private static void premjesti(Path source, Path destinationFolder) throws IOException {
+        Files.createDirectories(destinationFolder);
+        Path destination = destinationFolder.resolve(source.getFileName());
+        if (Files.exists(destination)) {
+            destination = destinationFolder.resolve(System.currentTimeMillis() + "-" + source.getFileName());
+        }
+        Files.move(source, destination);
+    }
+}

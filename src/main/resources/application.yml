@@ -19,10 +19,15 @@ spring:
         format_sql: true
 
 as2:
+  partner-a-id: ${AS2_PARTNER_A_ID:PartnerA_OID}
+  poll-interval-ms: ${AS2_POLL_INTERVAL_MS:3000}
+  mdn-timeout-seconds: ${AS2_MDN_TIMEOUT_SECONDS:120}
   folders:
-    outbox: ./openas2-work/partnerA/outbox
-    sent: ./openas2-work/partnerA/sent
-    mdn: ./openas2-work/partnerA/mdn
-    error: ./openas2-work/partnerA/error
-    processed: ./openas2-work/partnerA/processed
-    partner-b-inbox: ./openas2-work/partnerB/inbox
+    outbox: ${AS2_OUTBOX:./openas2-work/partnerA/data/outbox/PartnerB_OID}
+    sent: ${AS2_SENT:./openas2-work/partnerA/data/sent}
+    mdn: ${AS2_MDN:./openas2-work/partnerA/data/PartnerA_OID-PartnerB_OID/mdn}
+    error: ${AS2_ERROR:./openas2-work/partnerA/data/outbox/error}
+    processed: ${AS2_PROCESSED:./openas2-work/partnerA/processed}
+    mdn-processed: ${AS2_MDN_PROCESSED:./openas2-work/partnerA/processed/mdn}
+    error-processed: ${AS2_ERROR_PROCESSED:./openas2-work/partnerA/processed/error}
+    partner-b-inbox: ${AS2_PARTNER_B_INBOX:./openas2-work/partnerB/data/PartnerA_OID-PartnerB_OID/inbox}

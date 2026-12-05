@@ -35,7 +35,7 @@ Otvorite `http://localhost:8080/` ili `http://localhost:8080/razmjene`. H2 konzo
 
 Repozitorij sadrži primjere partnerstva bez lozinki i dokumentovan ručni prototip. Za preduslove, portove, lokalne putanje, pokretanje instanci i test Partner A → Partner B pogledati [`openas2-setup/README.md`](openas2-setup/README.md). Privatne ključeve, keystore fajlove i lozinke pripremiti lokalno i nikad ih ne commitovati.
 
-Trenutni OpenAS2 demo je ručni i izolovan od web aplikacije: XML se kopira u outbox, a prijem i MDN se provjeravaju u folderima i logovima. Aplikacijski bridge koji bi automatski obrađivao te foldere još nije implementiran.
+Web aplikacija se povezuje s OpenAS2 instancama preko foldera: šalje XML u outbox, prati sent/MDN/error rezultate i uvozi XML iz Partner B inboxa. Putanje instanci podešavaju se varijablama okruženja prije pokretanja aplikacije; detalji su u [uputama za OpenAS2 integraciju](docs/as2-integracija.md).
 
 Za ponovnu demonstraciju koristiti novi jedinstveni naziv/ID poruke i očistiti prethodne testne fajlove iz lokalnih outbox/inbox/MDN foldera prema uputama u OpenAS2 README-u. Automatizovanu reset skriptu još treba dodati.
 
@@ -49,3 +49,4 @@ Za ponovnu demonstraciju koristiti novi jedinstveni naziv/ID poruke i očistiti 
 ## Dokumentacija
 
 - [Plan testiranja i evidencija rezultata](docs/03-testiranje-evaluacija.md)
+- [Povezivanje aplikacije i OpenAS2](docs/as2-integracija.md)

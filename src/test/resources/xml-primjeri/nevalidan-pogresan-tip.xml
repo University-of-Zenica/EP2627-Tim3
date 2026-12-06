@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Dokument tip="PONUDA">
+    <Zaglavlje>
+        <BrojDokumenta>PON-2026-0001</BrojDokumenta>
+        <DatumDokumenta>2026-11-25</DatumDokumenta>
+        <Valuta>BAM</Valuta>
+    </Zaglavlje>
+    <Posiljalac>
+        <As2Id>PartnerA_OID</As2Id>
+        <Naziv>Partner A d.o.o.</Naziv>
+    </Posiljalac>
+    <Primalac>
+        <As2Id>PartnerB_OID</As2Id>
+        <Naziv>Partner B d.o.o.</Naziv>
+    </Primalac>
+    <Stavke>
+        <Stavka>
+            <Naziv>Usluga</Naziv>
+            <Kolicina>1</Kolicina>
+            <JedinicnaCijena>100.00</JedinicnaCijena>
+            <Ukupno>100.00</Ukupno>
+        </Stavka>
+    </Stavke>
+    <UkupanIznos>100.00</UkupanIznos>
+</Dokument>

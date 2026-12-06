@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Dokument tip="NARUDZBA">
+    <Zaglavlje>
+        <DatumDokumenta>2026-11-25</DatumDokumenta>
+        <Valuta>BAM</Valuta>
+    </Zaglavlje>
+    <Posiljalac>
+        <As2Id>PartnerA_OID</As2Id>
+        <Naziv>Partner A d.o.o.</Naziv>
+    </Posiljalac>
+    <Primalac>
+        <As2Id>PartnerB_OID</As2Id>
+        <Naziv>Partner B d.o.o.</Naziv>
+    </Primalac>
+    <Stavke>
+        <Stavka>
+            <Naziv>Papir A4</Naziv>
+            <Kolicina>5</Kolicina>
+            <JedinicnaCijena>9.50</JedinicnaCijena>
+            <Ukupno>47.50</Ukupno>
+        </Stavka>
+    </Stavke>
+    <UkupanIznos>47.50</UkupanIznos>
+</Dokument>

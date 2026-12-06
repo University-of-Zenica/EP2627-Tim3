@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           elementFormDefault="qualified">
+
+    <xs:element name="Dokument" type="DokumentTip"/>
+
+    <xs:complexType name="DokumentTip">
+        <xs:sequence>
+            <xs:element name="Zaglavlje" type="ZaglavljeTip"/>
+            <xs:element name="Posiljalac" type="PartnerTip"/>
+            <xs:element name="Primalac" type="PartnerTip"/>
+            <xs:element name="Stavke" type="StavkeTip"/>
+            <xs:element name="UkupanIznos" type="PozitivanIznos"/>
+        </xs:sequence>
+        <xs:attribute name="tip" type="TipDokumentaTip" use="required"/>
+    </xs:complexType>
+
+    <xs:complexType name="ZaglavljeTip">
+        <xs:sequence>
+            <xs:element name="BrojDokumenta" type="NeprazanTekst"/>
+            <xs:element name="DatumDokumenta" type="xs:date"/>
+            <xs:element name="Valuta" type="ValutaTip"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="PartnerTip">
+        <xs:sequence>
+            <xs:element name="As2Id" type="NeprazanTekst"/>
+            <xs:element name="Naziv" type="NeprazanTekst"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="StavkeTip">
+        <xs:sequence>
+            <xs:element name="Stavka" type="StavkaTip" minOccurs="1" maxOccurs="unbounded"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="StavkaTip">
+        <xs:sequence>
+            <xs:element name="Naziv" type="NeprazanTekst"/>
+            <xs:element name="Kolicina" type="PozitivanCijeliBroj"/>
+            <xs:element name="JedinicnaCijena" type="PozitivanIznos"/>
+            <xs:element name="Ukupno" type="PozitivanIznos"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:simpleType name="TipDokumentaTip">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="NARUDZBA"/>
+            <xs:enumeration value="FAKTURA"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="NeprazanTekst">
+        <xs:restriction base="xs:string">
+            <xs:minLength value="1"/>
+            <xs:maxLength value="255"/>
+            <xs:pattern value=".*\S.*"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="ValutaTip">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="[A-Z]{3}"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="PozitivanCijeliBroj">
+        <xs:restriction base="xs:integer">
+            <xs:minInclusive value="1"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="PozitivanIznos">
+        <xs:restriction base="xs:decimal">
+            <xs:minExclusive value="0"/>
+            <xs:fractionDigits value="2"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+</xs:schema>

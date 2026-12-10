@@ -59,6 +59,9 @@ Thumbs.db
 
 ### OpenAS2 radni folderi i logovi ###
 openas2-work/
+openas2-setup/certs/
+openas2-setup/**/config.xml
+openas2-setup/**/partnerships.xml
 openas2-runtime/
 openas2-data/
 as2-data/

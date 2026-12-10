@@ -1,124 +1,50 @@
-# Sigurna razmjena narudžbi i faktura putem AS2
+# OpenAS2 lokalni setup
 
-Projekat iz predmeta Elektronsko poslovanje.
+Setup podiže dvije lokalne OpenAS2 4.15 instance za razvojni test. Potrebni su JDK (sa `keytool`), OpenAS2 raspakovan u dva odvojena foldera i slobodni portovi 10080–10083. Instance koriste HTTP, ne TLS; ne izlagati ih internetu.
 
-## Cilj projekta
+## Postavljanje
 
-Razvoj Java web aplikacije za sigurnu razmjenu XML narudžbi i faktura između dva poslovna partnera. Aplikacija omogućava kreiranje i odabir dokumenata, validaciju, slanje putem OpenAS2 platforme i praćenje statusa razmjene na osnovu MDN potvrda.
+U PowerShellu iz korijena repozitorija pokrenuti skriptu za A i B. Pri prvom pokretanju unesite testnu lozinku (istu za obje instance). Ponovite A na kraju da obje instance uvezu javni certifikat partnera.
 
-## Članovi tima
-
-- Anes – unos i validacija dokumenata, poslovni zahtjevi.
-- Inas – OpenAS2, certifikati, MDN obrada, arhitektura i sigurnost.
-- Lamija – evidencija razmjena, prikaz statusa, testiranje i evaluacija.
-
-## Tehnologije
-
-- Java JDK 21, Spring Boot 3.5.x, Maven
-- Thymeleaf, HTML/CSS, Bootstrap
-- H2, Spring Data JPA
-- OpenAS2 Server 4.15.0 (verzija korištena u prototipu)
-- XML i XSD, PKCS12 certifikati
-- Git i GitHub
-
-## Arhitektura
-
-```mermaid
-flowchart LR
-    UI[Spring Boot aplikacija] -->|XML| OUT[Outbox A]
-    OUT --> A[OpenAS2 Partner A]
-    A -->|AS2 poruka| B[OpenAS2 Partner B]
-    B --> IN[Inbox B]
-    B -->|MDN| A
-    A --> MDN[MDN folder A]
-    MDN --> BR[As2BridgeService - planirano]
-    BR --> DB[(H2)]
-    DB --> UI
+```powershell
+./openas2-setup/setup.ps1 -Partner A -OpenAS2Home C:/OpenAS2/PartnerA
+./openas2-setup/setup.ps1 -Partner B -OpenAS2Home C:/OpenAS2/PartnerB
+./openas2-setup/setup.ps1 -Partner A -OpenAS2Home C:/OpenAS2/PartnerA
 ```
 
-OpenAS2 radi kao zaseban servis. Integracija sa Spring Boot aplikacijom preko zajedničkih direktorija i automatska obrada MDN-a predstavljaju naredne faze razvoja.
+Isti koraci na Linux/macOS:
 
-## Lokalni prototip
+```sh
+bash ./openas2-setup/setup.sh A /opt/openas2/PartnerA
+bash ./openas2-setup/setup.sh B /opt/openas2/PartnerB
+bash ./openas2-setup/setup.sh A /opt/openas2/PartnerA
+```
 
-### Preduslovi
+Skripta napravi PKCS12 testni certifikat ako ne postoji, razmijeni samo javne certifikate, kopira konfiguracije u `config/` instalacije i upiše unesenu lozinku u lokalni `config.xml`. Prvi put pokrenuti A, zatim B, kako bi obje instance mogle razmijeniti certifikate. Za razmjenu iz drugog računara certifikate treba razmijeniti sigurnim kanalom i prilagoditi `as2_url` u `partnerships.xml`.
 
-- Java JDK 21 (`java -version`, `javac -version`)
-- OpenAS2 4.15.0 raspakovan u dvije zasebne instance
-- Windows CMD; slobodni portovi iz naredne tabele
-- Lokalni PKCS12 keystore za svakog partnera i odgovarajući `partnerships.xml`
+Skripte očekuju strukturu instalacije sa `bin/` i `lib/`. Za pokretanje otvoriti po jedan terminal:
+
+```powershell
+./openas2-setup/start.ps1 -OpenAS2Home C:/OpenAS2/PartnerA
+./openas2-setup/start.ps1 -OpenAS2Home C:/OpenAS2/PartnerB
+```
+
+```sh
+bash ./openas2-setup/start.sh /opt/openas2/PartnerA
+bash ./openas2-setup/start.sh /opt/openas2/PartnerB
+```
+
+## Konfiguracija i provjera
 
 | Postavka | Partner A | Partner B |
-|---|---|---|
-| AS2 ID | PartnerA_OID | PartnerB_OID |
-| AS2 HTTP port | 10080 | 10081 |
-| MDN HTTP port | 10082 | 10083 |
-| H2 TCP port | 9092 | 9093 |
-| Instalacija | `C:\OpenAS2\PartnerA` | `C:\OpenAS2\PartnerB` |
-| Radni direktorij | `PartnerA\data` | `PartnerB\data` |
-| Lokalni alias ključa | `partnera` | `partnerb` |
+|---|---:|---:|
+| AS2 ID / key alias | `PartnerA_OID` / `partnera` | `PartnerB_OID` / `partnerb` |
+| AS2 HTTP | 10080 | 10081 |
+| MDN HTTP | 10082 | 10083 |
+| Tracking DB TCP | isključen | isključen |
 
-### Pokretanje
+`partner-a/` i `partner-b/` sadrže verzionisane primjere. Instalacijska skripta kopira `config.xml.example` i `partnerships.xml.example` kao aktivne lokalne konfiguracije. Outbox je `data/outbox/<receiver AS2 ID>`, inbox i MDN su ispod `data/<sender ID>-<receiver ID>/`. Za dokaz razmjene pratiti MDN polje `Disposition`, `Original-Message-ID` i `Received-content-MIC`; pozitivan MDN znači tehnički prijem, ne poslovno odobrenje.
 
-U ovoj fazi potrebno je prethodno pripremiti lokalne konfiguracije i certifikate. Automatski setup i konfiguracijski primjeri bez lozinki planirani su za drugu sedmicu. Sljedeće komande korištene su u lokalnom testu kao zaobilazno rješenje nakon greške u distribuiranoj Windows batch skripti; nisu konačna prenosiva instalacijska procedura.
+Razmjena poruke koristi SHA-256 potpis i AES-256 šifriranje podešene u `partnerships.xml`. Potpisana MDN potvrda je tražena kao opcionalna u predlošku, da bi lokalni prototip ostao kompatibilan; potvrditi stvarnu provjeru u OpenAS2 logu. HTTP je samo za lokalni test. TLS zahtijeva certifikat za serverski endpoint i odgovarajuću HTTPS konfiguraciju; nije uključen ovim skriptama.
 
-CMD 1:
-
-```cmd
-cd /d C:\OpenAS2\PartnerA\bin
-java -Xms32m -Xmx384m -DOPENAS2_LOG_DIR=../logs -cp ".;../lib/*;../config" org.openas2.app.OpenAS2Server "../config/config.xml"
-```
-
-CMD 2:
-
-```cmd
-cd /d C:\OpenAS2\PartnerB\bin
-java -Xms32m -Xmx384m -DOPENAS2_LOG_DIR=../logs -cp ".;../lib/*;../config" org.openas2.app.OpenAS2Server "../config/config.xml"
-```
-
-Provjera portova u trećem CMD prozoru:
-
-```cmd
-netstat -ano | findstr LISTENING | findstr "10080 10081 10082 10083 9092 9093"
-```
-
-### Demonstracija razmjene A → B
-
-Kreirati testni dokument i kopirati ga u izlazni direktorij u binarnom režimu:
-
-```cmd
-echo ^<Order^>^<ID^>001^</ID^>^<Product^>Laptop^</Product^>^<Quantity^>2^</Quantity^>^</Order^> > "%TEMP%\PartnerA-PartnerB-001.xml"
-copy /B "%TEMP%\PartnerA-PartnerB-001.xml" "C:\OpenAS2\PartnerA\data\outbox\PartnerB_OID\"
-```
-
-Za ponavljanje koristiti novi jedinstveni ID. Izlazni direktorij prati poller Partnera A. Provjeriti prijem i MDN:
-
-```cmd
-dir /s /b C:\OpenAS2\PartnerB\data\PartnerA_OID-PartnerB_OID\inbox
-dir /s /b C:\OpenAS2\PartnerA\data\PartnerA_OID-PartnerB_OID\mdn
-```
-
-U MDN-u tražiti `Original-Message-ID`, `Disposition` i `Received-content-MIC`. U logu pošiljaoca očekuje se `Message sent and MDN received successfully.` Pozitivna potvrda ne predstavlja poslovno odobravanje narudžbe ili fakture.
-
-## Rezultat izolovanog prototipa (30.11.2026.)
-
-- Uspješno slanje testne narudžbe `PartnerA-PartnerB-001.xml` i prijem kod Partnera B.
-- Pozitivni MDN: `automatic-action/MDN-sent-automatically; processed`.
-- MIC algoritam u logovima: SHA-256.
-- Vrijeme od dodjele poruke (20:24:13.495) do potvrde uspjeha (20:24:15.634): 2,139 s za ovaj pojedinačni test.
-- Pri poređenju arhiviranih kopija uočen je završni znak 0x1A; nakon njegovog izuzimanja sadržaj je bio identičan prema lokalnoj provjeri. Izvor razlike nije utvrđen; potrebno je ponoviti binarno poređenje direktnih fajlova.
-- Lokalni dokazi: `C:\OpenAS2\Dokazi` (originalni i primljeni XML, MDN, AS2 zaglavlja, logovi A i B). Dokazi nisu uključeni u ovaj dokumentacijski paket.
-- Potpis i AES-256 su konfigurisani; eksplicitni dokaz potpisa, šifriranja i obrnute razmjene B → A još je potrebno sačuvati.
-
-## Sigurnost i Git
-
-Privatni ključevi, keystore fajlovi, lozinke, lokalne baze i radni direktoriji ne smiju se commitovati. Prije objave logova ukloniti osjetljive podatke. Koristiti samo testne poslovne podatke. Konfiguracijske primjere pripremiti bez stvarnih lozinki.
-
-## Naredni koraci
-
-- Prenosivi OpenAS2 setup i skripte za certifikate/pokretanje.
-- Validacija XML-a i integracija s aplikacijom.
-- As2BridgeService za MDN obradu, evidencija i prikaz statusa.
-- Testovi negativnog MDN-a, grešaka i isteka vremena.
-- HTTPS/TLS demonstracija i završne upute za pokretanje.
-
-Arhitektonske odluke: [docs/odluke.md](docs/odluke.md).
+Privatni ključevi, keystore, lokalni `config.xml` i `partnerships.xml` su ignorisani u Git-u. Primjeri nemaju stvarne lozinke. Koristiti samo testne certifikate i podatke.

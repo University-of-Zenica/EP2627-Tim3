@@ -21,6 +21,7 @@ Plan pokriva validaciju poslovnih podataka, generisanje XML-a i AS2 tok. Status 
 | TC-15 | Filter statusa, tipa i partnera na `/razmjene` | Lista prikazuje samo zapise koji odgovaraju filterima | Nije izvršeno |
 | TC-16 | Filter datuma „od/do“ | Uključuje oba kalendarska datuma u raspon | Nije izvršeno |
 | TC-17 | Brojači statusa | Svaki broj odgovara broju razmjena tog statusa u bazi | Nije izvršeno |
+| TC-18 | Povratna AS2 razmjena B → A | Partner A primi XML, a Partner B dobije MDN koji odgovara poslanoj poruci | Nije izvršeno |
 
 ## Evidencija izvršavanja
 

@@ -24,3 +24,6 @@ Razvoj web aplikacije u Spring Bootu integrisane sa **OpenAS2** serverom za sigu
 - Sigurnost: privatni ključevi i certifikati (`.p12`, `.jks`, `.key`) ne smiju biti dio Git repozitorija.
 - Tehnologije: Java 21, Spring Boot, Spring Data JPA, H2 baza, Thymeleaf, OpenAS2.
 - Kvalitet procesa: rad preko feature grana i Pull Request pregleda na GitHubu.
+
+## 1.5 Granice prototipa
+Prototip demonstrira tehničku razmjenu XML dokumenta između dva testna partnera. Pozitivan MDN potvrđuje da je AS2 poruka obrađena prema protokolu; ne znači da je primalac poslovno prihvatio narudžbu ili fakturu. Certifikati u razvojnom okruženju služe za testiranje i ne predstavljaju produkcijski identitet partnera.

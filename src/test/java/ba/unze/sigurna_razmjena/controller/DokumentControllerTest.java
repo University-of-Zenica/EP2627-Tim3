@@ -2,10 +2,14 @@ package ba.unze.sigurna_razmjena.controller;
 
 import ba.unze.sigurna_razmjena.model.Dokument;
 import ba.unze.sigurna_razmjena.model.Partner;
+import ba.unze.sigurna_razmjena.model.Razmjena;
+import ba.unze.sigurna_razmjena.model.StatusRazmjene;
 import ba.unze.sigurna_razmjena.repository.DokumentRepository;
 import ba.unze.sigurna_razmjena.repository.PartnerRepository;
+import ba.unze.sigurna_razmjena.repository.RazmjenaRepository;
 import ba.unze.sigurna_razmjena.service.XmlDokumentService;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,6 +42,9 @@ class DokumentControllerTest {
     private DokumentRepository dokumentRepository;
 
     @Autowired
+    private RazmjenaRepository razmjenaRepository;
+
+    @Autowired
     private XmlDokumentService xmlDokumentService;
 
     private MockMvc mockMvc;
@@ -57,6 +64,17 @@ class DokumentControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("dokument-forma"))
                 .andExpect(model().attributeExists("dokumentForm", "partneri", "tipovi"));
+    }
+
+    @Test
+    void listaDokumenataPrikazujeH2PodatkeVrijemeKreiranjaISlanjeIzReda() throws Exception {
+        mockMvc.perform(get("/dokumenti"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("dokumenti"))
+                .andExpect(model().attributeExists("dokumenti"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Vrijeme kreiranja")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("btn-poslati")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("NAR-2026-0001")));
     }
 
     @Test
@@ -133,11 +151,35 @@ class DokumentControllerTest {
 
     @Test
     void tc07_detaljDokumentaPrikazujeDokumentIPartnera() throws Exception {
-        Dokument postojeci = dokumentRepository.findAll().getFirst();
+        var dokumenti = dokumentRepository.findAll();
+        assertFalse(dokumenti.isEmpty());
+        for (Dokument postojeci : dokumenti) {
+            String escapedXml = postojeci.getXmlSadrzaj()
+                    .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                    .replace("\"", "&quot;");
+            mockMvc.perform(get("/dokumenti/" + postojeci.getId()))
+                    .andExpect(status().isOk())
+                    .andExpect(view().name("dokument-detalj"))
+                    .andExpect(model().attributeExists("dokument", "statusnaHistorija"))
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString("Historija statusa")))
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString("Generisani XML")))
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString(escapedXml)));
+        }
+    }
 
-        mockMvc.perform(get("/dokumenti/" + postojeci.getId()))
+    @Test
+    void detaljDokumentaPrikazujeSlanjeIZavrsniMdnStatus() throws Exception {
+        Dokument dokument = dokumentRepository.findAll().getFirst();
+        Razmjena pokusaj = new Razmjena("" + dokument.getId() + "-1", dokument,
+                StatusRazmjene.POTVRDJENO_MDN, 1, LocalDateTime.of(2026, 12, 10, 10, 0));
+        pokusaj.setVrijemeStatusa(LocalDateTime.of(2026, 12, 10, 10, 0, 3));
+        pokusaj.setMdnDisposition("automatic-action/MDN-sent-automatically; processed");
+        razmjenaRepository.saveAndFlush(pokusaj);
+
+        mockMvc.perform(get("/dokumenti/" + dokument.getId()))
                 .andExpect(status().isOk())
-                .andExpect(view().name("dokument-detalj"))
-                .andExpect(model().attributeExists("dokument"));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Poslano")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Potvrđeno (MDN)")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("automatic-action/MDN-sent-automatically; processed")));
     }
 }

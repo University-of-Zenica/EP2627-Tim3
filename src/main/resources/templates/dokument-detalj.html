@@ -46,6 +46,8 @@
             <dl class="row mb-0">
                 <dt class="col-sm-3">Datum dokumenta</dt>
                 <dd class="col-sm-9" th:text="${#temporals.format(dokument.datumDokumenta, 'dd.MM.yyyy')}"></dd>
+                <dt class="col-sm-3">Kreiran</dt>
+                <dd class="col-sm-9" th:text="${#temporals.format(dokument.vrijemeKreiranja, 'dd.MM.yyyy HH:mm:ss')}"></dd>
                 <dt class="col-sm-3">Pošiljalac</dt>
                 <dd class="col-sm-9" th:text="${dokument.posiljalac.naziv + ' (' + dokument.posiljalac.as2Id + ')'}"></dd>
                 <dt class="col-sm-3">Primalac</dt>
@@ -57,6 +59,47 @@
                     th:text="${#numbers.formatDecimal(dokument.ukupanIznos, 1, 2) + ' ' + dokument.valuta}"></dd>
             </dl>
         </div>
+    </div>
+
+    <h2 class="h5">Historija statusa</h2>
+    <div class="table-responsive mb-4">
+        <table class="table table-striped bg-white align-middle">
+            <thead>
+            <tr>
+                <th>Vrijeme</th>
+                <th>Status</th>
+                <th>Pokušaj</th>
+                <th>MDN disposition</th>
+                <th>Napomena</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+                <td th:text="${#temporals.format(dokument.vrijemeKreiranja, 'dd.MM.yyyy HH:mm:ss')}"></td>
+                <td>Kreirano</td>
+                <td>—</td>
+                <td>—</td>
+                <td>Dokument je sačuvan u evidenciji.</td>
+            </tr>
+            <tr th:each="r : ${statusnaHistorija}">
+                <td th:text="${r.vrijemeSlanja != null ? #temporals.format(r.vrijemeSlanja, 'dd.MM.yyyy HH:mm:ss') : '—'}"></td>
+                <td>Poslano</td>
+                <td th:text="${r.brojPokusaja}"></td>
+                <td>—</td>
+                <td th:text="${r.trackingId != null ? 'ID praćenja: ' + r.trackingId : '—'}"></td>
+            </tr>
+            <tr th:each="r : ${statusnaHistorija}" th:if="${r.status != null and r.status.name() != 'POSLANO'}">
+                <td th:text="${r.vrijemeStatusa != null ? #temporals.format(r.vrijemeStatusa, 'dd.MM.yyyy HH:mm:ss') : '—'}"></td>
+                <td th:text="${r.status.naziv}"></td>
+                <td th:text="${r.brojPokusaja}"></td>
+                <td th:text="${r.mdnDisposition ?: '—'}"></td>
+                <td th:text="${r.opisGreske ?: (r.trackingId != null ? 'ID praćenja: ' + r.trackingId : '—')}"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(statusnaHistorija)}">
+                <td colspan="5" class="text-secondary">Još nije bilo pokušaja slanja.</td>
+            </tr>
+            </tbody>
+        </table>
     </div>
 
     <h2 class="h5">Stavke</h2>

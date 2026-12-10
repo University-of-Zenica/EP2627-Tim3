@@ -25,6 +25,7 @@
         <h1 class="h3 mb-0">Poslovni dokumenti</h1>
         <a class="btn btn-primary" href="/dokumenti/novi">+ Novi dokument</a>
     </div>
+    <div id="listaPoruka" class="alert d-none" role="status" aria-live="polite"></div>
 
     <div class="table-responsive">
         <table class="table table-striped table-hover bg-white align-middle">
@@ -33,6 +34,7 @@
                 <th>Broj dokumenta</th>
                 <th>Tip</th>
                 <th>Datum</th>
+                <th>Vrijeme kreiranja</th>
                 <th>Pošiljalac</th>
                 <th>Primalac</th>
                 <th class="text-end">Ukupan iznos</th>
@@ -45,20 +47,58 @@
                 <td class="fw-semibold" th:text="${d.brojDokumenta}"></td>
                 <td th:text="${d.tip.naziv}"></td>
                 <td th:text="${#temporals.format(d.datumDokumenta, 'dd.MM.yyyy')}"></td>
+                <td th:text="${#temporals.format(d.vrijemeKreiranja, 'dd.MM.yyyy HH:mm:ss')}"></td>
                 <td th:text="${d.posiljalac.naziv}"></td>
                 <td th:text="${d.primalac.naziv}"></td>
                 <td class="text-end" th:text="${#numbers.formatDecimal(d.ukupanIznos, 1, 2) + ' ' + d.valuta}"></td>
-                <td><span class="badge text-bg-secondary" th:text="${d.status.naziv}"></span></td>
-                <td class="text-end">
-                    <a class="btn btn-sm btn-outline-primary" th:href="@{/dokumenti/{id}(id=${d.id})}">Detalji / Pošalji</a>
+                <td><span class="badge text-bg-secondary status-badge" th:text="${d.status.naziv}"></span></td>
+                <td class="text-end text-nowrap">
+                    <a class="btn btn-sm btn-outline-primary" th:href="@{/dokumenti/{id}(id=${d.id})}">Detalji</a>
+                    <button type="button" class="btn btn-sm btn-success btn-poslati"
+                            th:if="${d.status.name() != 'POSLANO' and d.status.name() != 'POTVRDJENO_MDN'}"
+                            th:attr="data-dokument-id=${d.id},data-broj=${d.brojDokumenta}">
+                        Pošalji
+                    </button>
                 </td>
             </tr>
             <tr th:if="${#lists.isEmpty(dokumenti)}">
-                <td colspan="8" class="text-center text-secondary py-4">Još nema kreiranih dokumenata.</td>
+                <td colspan="9" class="text-center text-secondary py-4">Još nema kreiranih dokumenata.</td>
             </tr>
             </tbody>
         </table>
     </div>
 </main>
+<script>
+    const listaPoruka = document.getElementById('listaPoruka');
+
+    document.querySelectorAll('.btn-poslati').forEach((button) => {
+        button.addEventListener('click', async () => {
+            const id = button.dataset.dokumentId;
+            button.disabled = true;
+            listaPoruka.className = 'alert alert-info';
+            listaPoruka.textContent = `Predajem dokument ${button.dataset.broj} u OpenAS2 outbox...`;
+
+            try {
+                const response = await fetch(`/api/dokumenti/${id}/posalji`, { method: 'POST' });
+                if (!response.ok) {
+                    const body = await response.text();
+                    listaPoruka.className = 'alert alert-danger';
+                    listaPoruka.textContent = `Slanje nije uspjelo (HTTP ${response.status}). ${body}`;
+                    button.disabled = false;
+                    return;
+                }
+
+                const result = await response.json();
+                listaPoruka.className = 'alert alert-success';
+                listaPoruka.textContent = `Dokument je predan za slanje. ID praćenja: ${result.trackingId}.`;
+                button.closest('tr').querySelector('.status-badge').textContent = 'Poslano';
+            } catch (error) {
+                listaPoruka.className = 'alert alert-danger';
+                listaPoruka.textContent = `Greška pri komunikaciji sa serverom: ${error.message}`;
+                button.disabled = false;
+            }
+        });
+    });
+</script>
 </body>
 </html>

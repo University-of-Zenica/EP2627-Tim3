@@ -15,6 +15,7 @@ public interface RazmjenaRepository extends JpaRepository<Razmjena, Long> {
     Optional<Razmjena> findFirstByMessageId(String messageId);
     boolean existsByStatus(StatusRazmjene status);
     List<Razmjena> findAllByStatus(StatusRazmjene status);
+    List<Razmjena> findAllByDokument_IdOrderByVrijemeSlanjaAsc(Long dokumentId);
     List<Razmjena> findByStatusAndVrijemeSlanjaBefore(StatusRazmjene status, LocalDateTime vrijeme);
     long countByDokument_Id(Long dokumentId);
 

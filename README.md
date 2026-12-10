@@ -49,5 +49,6 @@ Za ponovnu demonstraciju koristiti novi jedinstveni naziv/ID poruke i očistiti 
 ## Dokumentacija
 
 - [Plan testiranja i evidencija rezultata](docs/03-testiranje-evaluacija.md)
+- [Checklist rotacijskog testiranja](docs/04-rotacija-checklista.md)
 - [Povezivanje aplikacije i OpenAS2](docs/as2-integracija.md)
 - [AS2 arhitektura i sigurnost](docs/02-arhitektura-sigurnost.md)

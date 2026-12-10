@@ -19,6 +19,7 @@ public class Razmjena {
     private String messageId;
     private LocalDateTime vrijemeSlanja;
     private LocalDateTime vrijemeMdn;
+    private LocalDateTime vrijemeStatusa;
     private String mdnDisposition;
     private String mdnMic;
     private String opisGreske;
@@ -42,12 +43,14 @@ public class Razmjena {
         this.status = status;
         this.brojPokusaja = brojPokusaja;
         this.vrijemeSlanja = vrijemeSlanja;
+        this.vrijemeStatusa = vrijemeSlanja;
     }
     public Long getId() { return id; }
     public String getTrackingId() { return trackingId; }
     public String getMessageId() { return messageId; }
     public LocalDateTime getVrijemeSlanja() { return vrijemeSlanja; }
     public LocalDateTime getVrijemeMdn() { return vrijemeMdn; }
+    public LocalDateTime getVrijemeStatusa() { return vrijemeStatusa; }
     public String getMdnDisposition() { return mdnDisposition; }
     public String getMdnMic() { return mdnMic; }
     public String getOpisGreske() { return opisGreske; }
@@ -59,6 +62,7 @@ public class Razmjena {
     public void setMessageId(String messageId) { this.messageId = messageId; }
     public void setVrijemeSlanja(LocalDateTime vrijemeSlanja) { this.vrijemeSlanja = vrijemeSlanja; }
     public void setVrijemeMdn(LocalDateTime vrijemeMdn) { this.vrijemeMdn = vrijemeMdn; }
+    public void setVrijemeStatusa(LocalDateTime vrijemeStatusa) { this.vrijemeStatusa = vrijemeStatusa; }
     public void setMdnDisposition(String mdnDisposition) { this.mdnDisposition = mdnDisposition; }
     public void setMdnMic(String mdnMic) { this.mdnMic = mdnMic; }
     public void setOpisGreske(String opisGreske) { this.opisGreske = opisGreske; }

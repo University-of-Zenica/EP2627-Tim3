@@ -158,16 +158,19 @@ public class As2BridgeService {
         if (mdnFolder) {
             String disposition = header(DISPOSITION, body);
             if (disposition == null || disposition.isBlank()) return;
+            LocalDateTime statusVrijeme = LocalDateTime.now();
             razmjena.setMessageId(originalMessageId);
             razmjena.setMdnDisposition(disposition);
             razmjena.setMdnMic(header(MIC, body));
-            razmjena.setVrijemeMdn(LocalDateTime.now());
+            razmjena.setVrijemeMdn(statusVrijeme);
             boolean processed = disposition.toLowerCase(Locale.ROOT).contains("processed");
             razmjena.setStatus(processed ? StatusRazmjene.POTVRDJENO_MDN : StatusRazmjene.ODBIJENO);
+            razmjena.setVrijemeStatusa(statusVrijeme);
             razmjena.getDokument().setStatus(razmjena.getStatus());
             razmjenaRepository.save(razmjena);
             premjesti(file, mdnProcessed);
         } else {
+            razmjena.setVrijemeStatusa(LocalDateTime.now());
             razmjena.setStatus(StatusRazmjene.GRESKA);
             razmjena.setOpisGreske(body.isBlank() ? "OpenAS2 je premjestio poruku u error folder." : skrati(body));
             razmjena.getDokument().setStatus(StatusRazmjene.GRESKA);
@@ -199,6 +202,7 @@ public class As2BridgeService {
         LocalDateTime cutoff = LocalDateTime.now().minusSeconds(mdnTimeoutSeconds);
         for (Razmjena razmjena : razmjenaRepository.findByStatusAndVrijemeSlanjaBefore(StatusRazmjene.POSLANO, cutoff)) {
             razmjena.setStatus(StatusRazmjene.ISTEKLO);
+            razmjena.setVrijemeStatusa(LocalDateTime.now());
             razmjena.setOpisGreske("MDN nije primljen u predviđenom roku.");
             razmjena.getDokument().setStatus(StatusRazmjene.ISTEKLO);
         }

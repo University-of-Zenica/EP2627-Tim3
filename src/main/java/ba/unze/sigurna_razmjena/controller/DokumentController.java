@@ -105,6 +105,7 @@ public class DokumentController {
         Dokument dokument = dokumentService.nadjiPoId(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Dokument nije pronađen."));
         model.addAttribute("dokument", dokument);
+        model.addAttribute("statusnaHistorija", dokumentService.historijaStatusa(id));
         return "dokument-detalj";
     }
 

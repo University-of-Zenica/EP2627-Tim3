@@ -4,15 +4,16 @@ import ba.unze.sigurna_razmjena.dto.DokumentForm;
 import ba.unze.sigurna_razmjena.dto.StavkaForm;
 import ba.unze.sigurna_razmjena.model.Dokument;
 import ba.unze.sigurna_razmjena.model.Partner;
+import ba.unze.sigurna_razmjena.model.Razmjena;
 import ba.unze.sigurna_razmjena.model.StatusRazmjene;
 import ba.unze.sigurna_razmjena.model.Stavka;
 import ba.unze.sigurna_razmjena.repository.DokumentRepository;
 import ba.unze.sigurna_razmjena.repository.PartnerRepository;
+import ba.unze.sigurna_razmjena.repository.RazmjenaRepository;
 import java.math.RoundingMode;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,19 +22,27 @@ public class DokumentService {
 
     private final DokumentRepository dokumentRepository;
     private final PartnerRepository partnerRepository;
+    private final RazmjenaRepository razmjenaRepository;
     private final XmlDokumentService xmlDokumentService;
 
     public DokumentService(DokumentRepository dokumentRepository,
                            PartnerRepository partnerRepository,
+                           RazmjenaRepository razmjenaRepository,
                            XmlDokumentService xmlDokumentService) {
         this.dokumentRepository = dokumentRepository;
         this.partnerRepository = partnerRepository;
+        this.razmjenaRepository = razmjenaRepository;
         this.xmlDokumentService = xmlDokumentService;
     }
 
     @Transactional(readOnly = true)
     public List<Dokument> sviDokumenti() {
-        return dokumentRepository.findAll(Sort.by(Sort.Direction.DESC, "vrijemeKreiranja"));
+        return dokumentRepository.findAllByOrderByVrijemeKreiranjaDesc();
+    }
+
+    @Transactional(readOnly = true)
+    public List<Razmjena> historijaStatusa(Long dokumentId) {
+        return razmjenaRepository.findAllByDokument_IdOrderByVrijemeSlanjaAsc(dokumentId);
     }
 
     @Transactional(readOnly = true)

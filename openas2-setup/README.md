@@ -1,40 +1,38 @@
 # OpenAS2 lokalni setup
 
-Setup podiže dvije lokalne OpenAS2 4.15 instance za razvojni test. Potrebni su JDK (sa `keytool`), OpenAS2 raspakovan u dva odvojena foldera i slobodni portovi 10080–10083. Instance koriste HTTP, ne TLS; ne izlagati ih internetu.
+Setup koristi Inasove skripte u `scripts/` i dva OpenAS2 4.15 foldera. Potrebni su JDK s `keytool`, OpenAS2 raspakovan s `bin/` i `lib/` unutar `PartnerA` i `PartnerB`, te slobodni lokalni portovi 10080–10083.
 
-## Postavljanje
+## Windows PowerShell
 
-U PowerShellu iz korijena repozitorija pokrenuti skriptu za A i B. Pri prvom pokretanju unesite testnu lozinku (istu za obje instance). Ponovite A na kraju da obje instance uvezu javni certifikat partnera.
-
-```powershell
-./openas2-setup/setup.ps1 -Partner A -OpenAS2Home C:/OpenAS2/PartnerA
-./openas2-setup/setup.ps1 -Partner B -OpenAS2Home C:/OpenAS2/PartnerB
-./openas2-setup/setup.ps1 -Partner A -OpenAS2Home C:/OpenAS2/PartnerA
-```
-
-Isti koraci na Linux/macOS:
-
-```sh
-bash ./openas2-setup/setup.sh A /opt/openas2/PartnerA
-bash ./openas2-setup/setup.sh B /opt/openas2/PartnerB
-bash ./openas2-setup/setup.sh A /opt/openas2/PartnerA
-```
-
-Skripta napravi PKCS12 testni certifikat ako ne postoji, razmijeni samo javne certifikate, kopira konfiguracije u `config/` instalacije i upiše unesenu lozinku u lokalni `config.xml`. Prvi put pokrenuti A, zatim B, kako bi obje instance mogle razmijeniti certifikate. Za razmjenu iz drugog računara certifikate treba razmijeniti sigurnim kanalom i prilagoditi `as2_url` u `partnerships.xml`.
-
-Skripte očekuju strukturu instalacije sa `bin/` i `lib/`. Za pokretanje otvoriti po jedan terminal:
+Pokrenuti iz korijena repozitorija. Podrazumijevana lokacija instalacija je `C:\OpenAS2`; drugi root se može predati kroz `-Root`.
 
 ```powershell
-./openas2-setup/start.ps1 -OpenAS2Home C:/OpenAS2/PartnerA
-./openas2-setup/start.ps1 -OpenAS2Home C:/OpenAS2/PartnerB
+./openas2-setup/scripts/generate-certs.ps1 -Root C:/OpenAS2
 ```
+
+Unijeti istu testnu lozinku za oba keystorea: 6–64 slova, brojeva, tačaka, crtica ili donjih crta. Skripta pravi certifikate, uvozi javni certifikat partnera u drugi keystore i postavlja `config.xml` i `partnerships.xml` iz verzionisanih `.example` fajlova. Postojeće konfiguracije i certifikati se prije zamjene kopiraju u `backup-before-cert-setup-*` unutar OpenAS2 roota.
+
+U odvojenim terminalima pokrenuti instance:
+
+```powershell
+./openas2-setup/scripts/start-partner-a.bat C:/OpenAS2
+./openas2-setup/scripts/start-partner-b.bat C:/OpenAS2
+```
+
+## Linux/macOS Bash
 
 ```sh
-bash ./openas2-setup/start.sh /opt/openas2/PartnerA
-bash ./openas2-setup/start.sh /opt/openas2/PartnerB
+bash ./openas2-setup/scripts/generate-certs.sh /opt/openas2
 ```
 
-## Konfiguracija i provjera
+Pokrenuti A i B u odvojenim terminalima:
+
+```sh
+bash ./openas2-setup/scripts/start-partner-a.sh /opt/openas2
+bash ./openas2-setup/scripts/start-partner-b.sh /opt/openas2
+```
+
+## Portovi i test
 
 | Postavka | Partner A | Partner B |
 |---|---:|---:|
@@ -43,8 +41,8 @@ bash ./openas2-setup/start.sh /opt/openas2/PartnerB
 | MDN HTTP | 10082 | 10083 |
 | Tracking DB TCP | isključen | isključen |
 
-`partner-a/` i `partner-b/` sadrže verzionisane primjere. Instalacijska skripta kopira `config.xml.example` i `partnerships.xml.example` kao aktivne lokalne konfiguracije. Outbox je `data/outbox/<receiver AS2 ID>`, inbox i MDN su ispod `data/<sender ID>-<receiver ID>/`. Za dokaz razmjene pratiti MDN polje `Disposition`, `Original-Message-ID` i `Received-content-MIC`; pozitivan MDN znači tehnički prijem, ne poslovno odobrenje.
+Za A → B test kopirati jedinstveni XML u `PartnerA/data/outbox/PartnerB_OID/`. Provjeriti XML u `PartnerB/data/PartnerA_OID-PartnerB_OID/inbox/` i MDN u odgovarajućem A `mdn/` folderu. Zabilježiti `Original-Message-ID`, `Disposition` i MIC. Pozitivan MDN znači tehnički prijem, ne poslovno odobrenje.
 
-Razmjena poruke koristi SHA-256 potpis i AES-256 šifriranje podešene u `partnerships.xml`. Potpisana MDN potvrda je tražena kao opcionalna u predlošku, da bi lokalni prototip ostao kompatibilan; potvrditi stvarnu provjeru u OpenAS2 logu. HTTP je samo za lokalni test. TLS zahtijeva certifikat za serverski endpoint i odgovarajuću HTTPS konfiguraciju; nije uključen ovim skriptama.
+AS2 partnerstva koriste SHA-256 potpis i AES-256 šifriranje. Lokalni prototip koristi HTTP; TLS nije konfigurisan i portove ne treba izlagati javnoj mreži.
 
-Privatni ključevi, keystore, lokalni `config.xml` i `partnerships.xml` su ignorisani u Git-u. Primjeri nemaju stvarne lozinke. Koristiti samo testne certifikate i podatke.
+Konfiguracijski primjeri nemaju stvarne lozinke. Privatni ključevi, keystorei, aktivni `config.xml` / `partnerships.xml` i lokalni backupi ne pripadaju u Git.

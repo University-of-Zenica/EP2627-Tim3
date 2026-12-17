@@ -4,7 +4,9 @@ import ba.unze.sigurna_razmjena.model.Dokument;
 import ba.unze.sigurna_razmjena.model.Razmjena;
 import ba.unze.sigurna_razmjena.model.StatusRazmjene;
 import ba.unze.sigurna_razmjena.service.As2OutboundService;
+import ba.unze.sigurna_razmjena.service.XmlValidacijaException;
 import java.time.LocalDateTime;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -34,5 +36,29 @@ class As2SendControllerTest {
                 .andExpect(jsonPath("$.vrijemeSlanja").value(vrijemeSlanja.toString()));
 
         verify(outboundService).posalji(42L);
+    }
+
+    @Test
+    void posalji_vraca400KadaPonovnaValidacijaNeProdje() throws Exception {
+        As2OutboundService outboundService = mock(As2OutboundService.class);
+        As2SendController controller = new As2SendController(outboundService);
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+        when(outboundService.posalji(99L))
+                .thenThrow(new XmlValidacijaException("XML nije validan.", List.of("Greška u XSD-u")));
+
+        mockMvc.perform(post("/api/dokumenti/99/posalji"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void posalji_vraca409KadaJeDokumentVecUObradi() throws Exception {
+        As2OutboundService outboundService = mock(As2OutboundService.class);
+        As2SendController controller = new As2SendController(outboundService);
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+        when(outboundService.posalji(42L))
+                .thenThrow(new IllegalStateException("Dokument je već poslan."));
+
+        mockMvc.perform(post("/api/dokumenti/42/posalji"))
+                .andExpect(status().isConflict());
     }
 }

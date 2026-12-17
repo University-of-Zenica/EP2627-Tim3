@@ -2,6 +2,7 @@ package ba.unze.sigurna_razmjena.controller;
 
 import ba.unze.sigurna_razmjena.model.Razmjena;
 import ba.unze.sigurna_razmjena.service.As2OutboundService;
+import ba.unze.sigurna_razmjena.service.XmlValidacijaException;
 import java.io.IOException;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -31,6 +32,8 @@ public class As2SendController {
                     "vrijemeSlanja", razmjena.getVrijemeSlanja().toString()));
         } catch (IllegalArgumentException ex) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, ex.getMessage(), ex);
+        } catch (XmlValidacijaException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage(), ex);
         } catch (IllegalStateException ex) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, ex.getMessage(), ex);
         } catch (IOException ex) {
@@ -38,4 +41,4 @@ public class As2SendController {
                     "Ne mogu zapisati XML u OpenAS2 outbox folder.", ex);
         }
     }
-}
+}   

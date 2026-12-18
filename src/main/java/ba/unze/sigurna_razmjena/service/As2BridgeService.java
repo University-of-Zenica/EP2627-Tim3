@@ -7,12 +7,15 @@ import ba.unze.sigurna_razmjena.repository.PrimljeniDokumentRepository;
 import ba.unze.sigurna_razmjena.repository.RazmjenaRepository;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.HexFormat;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.xml.XMLConstants;
@@ -146,7 +149,14 @@ public class As2BridgeService {
 
     @Transactional
     protected void obradiFajl(Path file, boolean mdnFolder) throws IOException {
-        String body = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+        byte[] rawMessage = Files.readAllBytes(file);
+        String body = new String(rawMessage, StandardCharsets.UTF_8);
+        String mdnFingerprint = mdnFolder ? sha256(rawMessage) : null;
+        if (mdnFolder && razmjenaRepository.existsByMdnFingerprint(mdnFingerprint)) {
+            premjesti(file, mdnProcessed.resolve("duplicates"));
+            log.info("Duplikat MDN poruke je arhiviran bez ponovne obrade: {}", file.getFileName());
+            return;
+        }
         String originalMessageId = header(ORIGINAL_MESSAGE_ID, body);
         Optional<Razmjena> match = pronadjiRazmjenu(file.getFileName().toString(), originalMessageId);
         if (match.isEmpty()) {
@@ -162,6 +172,7 @@ public class As2BridgeService {
             razmjena.setMessageId(originalMessageId);
             razmjena.setMdnDisposition(disposition);
             razmjena.setMdnMic(header(MIC, body));
+            razmjena.setMdnFingerprint(mdnFingerprint);
             razmjena.setVrijemeMdn(statusVrijeme);
             boolean processed = disposition.toLowerCase(Locale.ROOT).contains("processed");
             razmjena.setStatus(processed ? StatusRazmjene.POTVRDJENO_MDN : StatusRazmjene.ODBIJENO);
@@ -188,8 +199,7 @@ public class As2BridgeService {
             Optional<Razmjena> byMessageId = razmjenaRepository.findFirstByMessageId(originalMessageId);
             if (byMessageId.isPresent()) return byMessageId;
         }
-        var pending = razmjenaRepository.findAllByStatus(StatusRazmjene.POSLANO);
-        return pending.size() == 1 ? Optional.of(pending.getFirst()) : Optional.empty();
+        return Optional.empty();
     }
 
     private static String trackingId(String fileName) {
@@ -216,6 +226,14 @@ public class As2BridgeService {
     private static String skrati(String text) {
         String clean = text.replaceAll("\\s+", " ").trim();
         return clean.length() <= 1000 ? clean : clean.substring(0, 1000);
+    }
+
+    private static String sha256(byte[] content) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(content));
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 nije dostupan u Java runtime-u.", ex);
+        }
     }
 
     private static void premjesti(Path source, Path destinationFolder) throws IOException {

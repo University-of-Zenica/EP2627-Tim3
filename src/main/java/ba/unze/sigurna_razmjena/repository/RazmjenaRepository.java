@@ -13,6 +13,7 @@ import org.springframework.data.repository.query.Param;
 public interface RazmjenaRepository extends JpaRepository<Razmjena, Long> {
     Optional<Razmjena> findFirstByTrackingId(String trackingId);
     Optional<Razmjena> findFirstByMessageId(String messageId);
+    boolean existsByMdnFingerprint(String mdnFingerprint);
     boolean existsByStatus(StatusRazmjene status);
     List<Razmjena> findAllByStatus(StatusRazmjene status);
     List<Razmjena> findAllByDokument_IdOrderByVrijemeSlanjaAsc(Long dokumentId);

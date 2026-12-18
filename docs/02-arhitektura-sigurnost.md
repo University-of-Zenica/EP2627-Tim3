@@ -37,7 +37,7 @@ AS2 potpis i šifriranje štite poruku na nivou aplikacije, uključujući poruku
 
 ## Ograničenja trenutnog prototipa
 
-- `signed-receipt-protocol` je u primjeru `optional`; obaveznost i verifikaciju potpisa MDN-a treba utvrditi u logu i pooštriti prije produkcije.
+- Primjeri partnerstava zahtijevaju potpisani MDN (`signed-receipt-protocol=required`). Za svaki odbrambeni dokaz ipak sačuvati OpenAS2 log koji potvrđuje provjeru potpisa; konfiguracija sama nije dokaz izvršene provjere.
 - Raniji lokalni test zabilježio je pozitivan MDN i SHA-256 MIC. To samo po sebi ne dokazuje AES-256 upotrebu ni uspješnu kriptografsku provjeru potpisa; za njih sačuvati OpenAS2 logove/tragove.
 - Certifikati koje skripta napravi su lokalni testni certifikati sa rokom važenja 365 dana, nisu certifikati povjerljivog CA-a.
 - Asinkroni MDN endpoint je uključen po OpenAS2 konfiguracijskom predlošku; demonstracijski partnership traži MDN, a protok treba potvrditi lokalnim tragom.

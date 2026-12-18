@@ -25,7 +25,7 @@ Provjeriti stvarne putanje `sent` i `error` u lokalnom `config.xml`; razlikuju s
 
 `POST /api/dokumenti/{id}/posalji` šalje XML sadržaj sačuvan u dokumentu. Aplikacija kreira ime `PartnerA-PartnerB-{dokumentId}-{pokušaj}.xml`, piše privremenu `.part` datoteku i atomski je premješta u outbox. U bazu se snime tracking ID, vrijeme slanja, pokušaj i status `POSLANO`.
 
-Bridge prati sent folder i označi kada je OpenAS2 preuzeo datoteku. MDN uparuje prema tracking ID-u iz imena fajla ili prema poznatom AS2 Message-ID-u. Ako MDN ime ne sadrži tracking ID, a `Original-Message-ID` još nije poznat, MDN se uparuje samo kada postoji tačno jedna razmjena koja čeka MDN. Zato je trenutno dozvoljena najviše jedna neriješena poruka istovremeno. Disposition `processed` postavlja `POTVRDJENO_MDN`; drugi disposition postavlja `ODBIJENO`. MIC i Original-Message-ID se čuvaju uz razmjenu.
+Bridge prati sent folder i označi kada je OpenAS2 preuzeo datoteku. MDN uparuje isključivo po tracking ID-u iz imena fajla ili po poznatom AS2 Message-ID-u; nepotvrđena poruka ostaje u MDN folderu za kasnije uparivanje. Disposition `processed` postavlja `POTVRDJENO_MDN`; drugi disposition postavlja `ODBIJENO`. MIC, Original-Message-ID, vrijeme i SHA-256 fingerprint sirovog MDN-a čuvaju se uz razmjenu. Isti MDN fingerprint se obrađuje samo jednom; ponovljeni fajl se arhivira u `processed/mdn/duplicates`.
 
 Fajl iz error foldera postavlja status `GRESKA`. Ako MDN ne stigne do podešenog roka, status postaje `ISTEKLO`. Obrađeni MDN i error fajlovi se premještaju u zasebne aplikacijske processed foldere.
 

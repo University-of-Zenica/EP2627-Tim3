@@ -1,6 +1,7 @@
 package ba.unze.sigurna_razmjena.model;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.Column;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
@@ -22,6 +23,8 @@ public class Razmjena {
     private LocalDateTime vrijemeStatusa;
     private String mdnDisposition;
     private String mdnMic;
+    @Column(unique = true, length = 64)
+    private String mdnFingerprint;
     private String opisGreske;
     private int brojPokusaja;
     private boolean preuzetoOdOpenAs2;
@@ -53,6 +56,7 @@ public class Razmjena {
     public LocalDateTime getVrijemeStatusa() { return vrijemeStatusa; }
     public String getMdnDisposition() { return mdnDisposition; }
     public String getMdnMic() { return mdnMic; }
+    public String getMdnFingerprint() { return mdnFingerprint; }
     public String getOpisGreske() { return opisGreske; }
     public int getBrojPokusaja() { return brojPokusaja; }
     public boolean isPreuzetoOdOpenAs2() { return preuzetoOdOpenAs2; }
@@ -65,6 +69,7 @@ public class Razmjena {
     public void setVrijemeStatusa(LocalDateTime vrijemeStatusa) { this.vrijemeStatusa = vrijemeStatusa; }
     public void setMdnDisposition(String mdnDisposition) { this.mdnDisposition = mdnDisposition; }
     public void setMdnMic(String mdnMic) { this.mdnMic = mdnMic; }
+    public void setMdnFingerprint(String mdnFingerprint) { this.mdnFingerprint = mdnFingerprint; }
     public void setOpisGreske(String opisGreske) { this.opisGreske = opisGreske; }
     public void setBrojPokusaja(int brojPokusaja) { this.brojPokusaja = brojPokusaja; }
     public void setPreuzetoOdOpenAs2(boolean preuzetoOdOpenAs2) { this.preuzetoOdOpenAs2 = preuzetoOdOpenAs2; }

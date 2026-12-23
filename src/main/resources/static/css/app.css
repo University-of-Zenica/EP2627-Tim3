@@ -93,3 +93,26 @@ pre { background: var(--app-surface-muted) !important; border-radius: 8px; }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+/* MDN status badges */
+
+.table .badge {
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.45rem 0.65rem;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+.table td {
+    vertical-align: middle;
+}
+
+.table-responsive {
+    border-radius: 10px;
+}
+
+#razmjene-tabela-container {
+    transition: opacity 0.2s ease-in-out;
+}
+

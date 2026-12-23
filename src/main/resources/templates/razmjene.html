@@ -27,17 +27,105 @@
             <div class="col-auto"><button class="btn btn-primary">Filtriraj</button></div>
         </div>
     </form>
-    <div class="table-responsive"><table class="table table-striped table-hover bg-white">
-        <thead><tr><th>Vrijeme slanja</th><th>Dokument</th><th>Tip</th><th>Partner</th><th>Status</th><th>OpenAS2 preuzeo</th><th>AS2 Message-ID / ID za praćenje</th><th>Vrijeme MDN-a</th><th>MDN disposition</th><th>MIC</th><th>Pokušaji</th></tr></thead>
-        <tbody><tr th:each="r : ${razmjene}">
-            <td th:text="${r.vrijemeSlanja != null ? #temporals.format(r.vrijemeSlanja, 'dd.MM.yyyy HH:mm') : '—'}"></td>
-            <td th:text="${r.dokument.brojDokumenta}"></td><td th:text="${r.dokument.tip.naziv}"></td><td th:text="${r.dokument.primalac.naziv}"></td>
-            <td th:text="${r.status != null ? r.status.naziv : '—'}"></td>
-            <td th:text="${r.preuzetoOdOpenAs2 ? 'Da' : 'Čeka'}"></td>
-            <td th:text="${r.messageId ?: r.trackingId}"></td>
-            <td th:text="${r.vrijemeMdn != null ? #temporals.format(r.vrijemeMdn, 'dd.MM.yyyy HH:mm:ss') : '—'}"></td>
-            <td th:text="${r.mdnDisposition ?: '—'}"></td><td th:text="${r.mdnMic ?: '—'}"></td><td th:text="${r.brojPokusaja}"></td>
-        </tr><tr th:if="${#lists.isEmpty(razmjene)}"><td colspan="11" class="text-center text-secondary">Nema razmjena za odabrane kriterije.</td></tr></tbody>
-    </table></div>
+
+    <div id="razmjene-tabela-container" th:fragment="tabela">
+
+        <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="text-secondary small">
+            Statusi MDN potvrda i vrijeme prijema
+        </span>
+
+            <span class="text-secondary small">
+            <span class="spinner-border spinner-border-sm d-none"
+                  id="refresh-spinner"></span>
+            Automatsko osvježavanje: 3 sekunde
+        </span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-striped table-hover bg-white align-middle">
+
+                <thead>
+                <tr>
+                    <th>Vrijeme slanja</th>
+                    <th>Dokument</th>
+                    <th>Tip</th>
+                    <th>Partner</th>
+                    <th>Status MDN-a</th>
+                    <th>OpenAS2 preuzeo</th>
+                    <th>AS2 Message-ID / ID za praćenje</th>
+                    <th>Vrijeme prijema MDN-a</th>
+                    <th>MDN disposition</th>
+                    <th>MIC</th>
+                    <th>Pokušaji</th>
+                </tr>
+                </thead>
+
+                <tbody>
+
+                <tr th:each="r : ${razmjene}">
+
+                    <td th:text="${r.vrijemeSlanja != null ?
+                    #temporals.format(r.vrijemeSlanja, 'dd.MM.yyyy HH:mm') : '—'}">
+                    </td>
+
+                    <td th:text="${r.dokument.brojDokumenta}"></td>
+
+                    <td th:text="${r.dokument.tip.naziv}"></td>
+
+                    <td th:text="${r.dokument.primalac.naziv}"></td>
+
+                    <td>
+                    <span class="badge"
+                          th:classappend="${r.status == T(ba.unze.sigurna_razmjena.model.StatusRazmjene).POTVRDJENO_MDN ? 'bg-success' :
+                          (r.status == T(ba.unze.sigurna_razmjena.model.StatusRazmjene).ODBIJENO or r.status == T(ba.unze.sigurna_razmjena.model.StatusRazmjene).GRESKA ? 'bg-danger' :
+                          (r.status == T(ba.unze.sigurna_razmjena.model.StatusRazmjene).ISTEKLO ? 'bg-warning text-dark' :
+                          (r.status == T(ba.unze.sigurna_razmjena.model.StatusRazmjene).POSLANO ? 'bg-info text-dark' : 'bg-secondary')))}"
+                          th:text="${r.status != null ? r.status.naziv : 'Nepoznato'}">
+                    </span>
+                    </td>
+
+                    <td>
+                    <span th:if="${r.preuzetoOdOpenAs2}"
+                          class="badge bg-success">Da</span>
+                        <span th:unless="${r.preuzetoOdOpenAs2}"
+                              class="badge bg-secondary">Čeka</span>
+                    </td>
+
+                    <td th:text="${r.messageId ?: r.trackingId}"></td>
+
+                    <td>
+                    <span th:if="${r.vrijemeMdn != null}"
+                          class="text-success fw-semibold"
+                          th:text="${#temporals.format(r.vrijemeMdn, 'dd.MM.yyyy HH:mm:ss')}">
+                    </span>
+
+                        <span th:unless="${r.vrijemeMdn != null}"
+                              class="text-secondary">
+                        Nije primljen
+                    </span>
+                    </td>
+
+                    <td th:text="${r.mdnDisposition ?: '—'}"></td>
+
+                    <td th:text="${r.mdnMic ?: '—'}"></td>
+
+                    <td th:text="${r.brojPokusaja}"></td>
+
+                </tr>
+
+                <tr th:if="${#lists.isEmpty(razmjene)}">
+                    <td colspan="11"
+                        class="text-center text-secondary py-4">
+                        Nema razmjena za odabrane kriterije.
+                    </td>
+                </tr>
+
+                </tbody>
+            </table>
+        </div>
+    </div>
+
 </main>
+<script th:src="@{/js/razmjene.js}"></script>
 </body></html>

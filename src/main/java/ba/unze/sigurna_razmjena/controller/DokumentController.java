@@ -4,19 +4,26 @@ import ba.unze.sigurna_razmjena.dto.DokumentForm;
 import ba.unze.sigurna_razmjena.dto.StavkaForm;
 import ba.unze.sigurna_razmjena.model.Dokument;
 import ba.unze.sigurna_razmjena.model.Partner;
+import ba.unze.sigurna_razmjena.model.Razmjena;
+import ba.unze.sigurna_razmjena.model.StatusRazmjene;
 import ba.unze.sigurna_razmjena.model.TipDokumenta;
 import ba.unze.sigurna_razmjena.repository.PartnerRepository;
 import ba.unze.sigurna_razmjena.service.DokumentService;
 import ba.unze.sigurna_razmjena.service.XmlValidacijaException;
 import jakarta.validation.Valid;
+import java.beans.PropertyEditorSupport;
 import java.util.List;
+import java.util.Locale;
+import org.springframework.beans.propertyeditors.StringTrimmerEditor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -34,6 +41,17 @@ public class DokumentController {
     public DokumentController(DokumentService dokumentService, PartnerRepository partnerRepository) {
         this.dokumentService = dokumentService;
         this.partnerRepository = partnerRepository;
+    }
+
+    @InitBinder("dokumentForm")
+    public void initBinder(WebDataBinder binder) {
+        binder.registerCustomEditor(String.class, new StringTrimmerEditor(false));
+        binder.registerCustomEditor(String.class, "valuta", new PropertyEditorSupport() {
+            @Override
+            public void setAsText(String text) {
+                setValue(text == null ? null : text.trim().toUpperCase(Locale.ROOT));
+            }
+        });
     }
 
     @GetMapping
@@ -63,10 +81,6 @@ public class DokumentController {
                           BindingResult bindingResult,
                           Model model,
                           RedirectAttributes redirectAttributes) {
-
-        if (form.getValuta() != null) {
-            form.setValuta(form.getValuta().trim().toUpperCase());
-        }
 
         if (form.getPosiljalacId() != null && form.getPosiljalacId().equals(form.getPrimalacId())) {
             bindingResult.rejectValue("primalacId", "isti.partner",
@@ -104,8 +118,24 @@ public class DokumentController {
     public String detalj(@PathVariable Long id, Model model) {
         Dokument dokument = dokumentService.nadjiPoId(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Dokument nije pronađen."));
+        List<Razmjena> historija = dokumentService.historijaStatusa(id);
+
+        Razmjena aktivnaGreska = null;
+        if (dokument.getStatus() == StatusRazmjene.GRESKA
+                || dokument.getStatus() == StatusRazmjene.ODBIJENO
+                || dokument.getStatus() == StatusRazmjene.ISTEKLO) {
+            for (int i = historija.size() - 1; i >= 0; i--) {
+                Razmjena r = historija.get(i);
+                if (r.getOpisGreske() != null || r.getKodGreske() != null) {
+                    aktivnaGreska = r;
+                    break;
+                }
+            }
+        }
+
         model.addAttribute("dokument", dokument);
-        model.addAttribute("statusnaHistorija", dokumentService.historijaStatusa(id));
+        model.addAttribute("statusnaHistorija", historija);
+        model.addAttribute("aktivnaGreska", aktivnaGreska);
         return "dokument-detalj";
     }
 

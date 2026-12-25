@@ -1,3 +1,7 @@
+server:
+  error:
+    include-message: always
+
 spring:
   application:
     name: sigurna-razmjena
@@ -20,6 +24,7 @@ spring:
 
 as2:
   partner-a-id: ${AS2_PARTNER_A_ID:PartnerA_OID}
+  partner-b-id: ${AS2_PARTNER_B_ID:PartnerB_OID}
   poll-interval-ms: ${AS2_POLL_INTERVAL_MS:3000}
   mdn-timeout-seconds: ${AS2_MDN_TIMEOUT_SECONDS:120}
   folders:

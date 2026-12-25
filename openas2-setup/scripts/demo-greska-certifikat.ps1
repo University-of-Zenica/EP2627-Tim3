@@ -20,7 +20,7 @@ $markerFile = Join-Path $backupDir 'aktivni-scenario.txt'
 
 function Assert-OpenAs2Exists {
     if (!(Test-Path -LiteralPath $storeB) -or !(Test-Path -LiteralPath $partnershipsB)) {
-        throw "Nisu pronađeni aktivni OpenAS2 fajlovi u $configB. Prvo pokreni generate-certs.ps1."
+        throw "Nisu pronadjeni aktivni OpenAS2 fajlovi u $configB. Prvo pokreni generate-certs.ps1."
     }
 }
 
@@ -49,17 +49,17 @@ function Ensure-CleanBackup {
 if ($Akcija -eq 'Status') {
     if (Test-Path -LiteralPath $markerFile) {
         $aktivni = Get-Content -LiteralPath $markerFile -Raw
-        Write-Host "TRENUTNO STANJE: Aktivna simulacija greške -> $($aktivni.Trim())" -ForegroundColor Yellow
+        Write-Host "TRENUTNO STANJE: Aktivna simulacija greske -> $($aktivni.Trim())" -ForegroundColor Yellow
         Write-Host "Za povratak pokreni: ./openas2-setup/scripts/demo-greska-certifikat.ps1 -Akcija VratiCisto -Root `"$Root`""
     } else {
-        Write-Host "TRENUTNO STANJE: Čisto (nema aktivne simulacije greške)." -ForegroundColor Green
+        Write-Host 'TRENUTNO STANJE: Cisto (nema aktivne simulacije greske).' -ForegroundColor Green
     }
     exit 0
 }
 
 if ($Akcija -eq 'VratiCisto') {
     if (!(Test-Path -LiteralPath $backupStoreB) -and !(Test-Path -LiteralPath $backupPartnershipsB)) {
-        Write-Host 'Nema sačuvanog demo backupa; konfiguracija je već u čistom stanju.' -ForegroundColor Green
+        Write-Host 'Nema sacuvanog demo backupa; konfiguracija je vec u cistom stanju.' -ForegroundColor Green
         exit 0
     }
 
@@ -71,8 +71,8 @@ if ($Akcija -eq 'VratiCisto') {
     }
     Remove-Item -LiteralPath $backupDir -Recurse -Force -ErrorAction SilentlyContinue
 
-    Write-Host 'Čisto stanje Partnera B je uspješno vraćeno (certifikati i partnerships.xml).' -ForegroundColor Green
-    Write-Host 'VAŽNO: Restartuj OpenAS2 PartnerB (Ctrl+C pa start-partner-b.bat) kako bi učitao originalni keystore/config.' -ForegroundColor Cyan
+    Write-Host 'Cisto stanje Partnera B je uspjesno vraceno (certifikati i partnerships.xml).' -ForegroundColor Green
+    Write-Host 'VAZNO: Restartuj OpenAS2 PartnerB (Ctrl+C pa start-partner-b.bat) kako bi ucitao originalni keystore/config.' -ForegroundColor Cyan
     exit 0
 }
 
@@ -86,38 +86,37 @@ if ($Scenario -eq 'PogresanCertifikat') {
         throw 'Lozinka ne smije biti prazna.'
     }
 
-    $tempDir = Join-Path $env:TEMP ("openas2-wrong-cert-" + [Guid]::NewGuid().ToString('N'))
+    $tempDir = Join-Path $env:TEMP ('openas2-wrong-cert-' + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Force -Path $tempDir | Out-Null
     $wrongStore = Join-Path $tempDir 'wrong_partnera.p12'
     $wrongCert = Join-Path $tempDir 'wrong_partnera.cer'
     $env:AS2_DEMO_STOREPASS = $password
 
     try {
-        # Prvo vrati čisti keystore prije zamjene, da se komanda može sigurno ponoviti
         Copy-Item -LiteralPath $backupStoreB -Destination $storeB -Force
 
         & $keytool -genkeypair -alias partnera_wrong -keyalg RSA -keysize 2048 `
             -sigalg SHA256withRSA -validity 30 `
             -dname 'CN=PogresanPartnerA,O=EP2627-Tim3-Demo,C=BA' -storetype PKCS12 `
             -keystore $wrongStore -storepass:env AS2_DEMO_STOREPASS
-        if ($LASTEXITCODE -ne 0) { throw 'Generisanje pogrešnog testnog certifikata nije uspjelo.' }
+        if ($LASTEXITCODE -ne 0) { throw 'Generisanje pogresnog testnog certifikata nije uspjelo.' }
 
         & $keytool -exportcert -rfc -alias partnera_wrong -keystore $wrongStore `
             -storepass:env AS2_DEMO_STOREPASS -file $wrongCert
-        if ($LASTEXITCODE -ne 0) { throw 'Izvoz pogrešnog testnog certifikata nije uspjelo.' }
+        if ($LASTEXITCODE -ne 0) { throw 'Izvoz pogresnog testnog certifikata nije uspio.' }
 
         & $keytool -delete -alias partnera -keystore $storeB -storepass:env AS2_DEMO_STOREPASS
         if ($LASTEXITCODE -ne 0) { throw 'Brisanje aliasa partnera iz PartnerB keystorea nije uspjelo (provjeri lozinku).' }
 
         & $keytool -importcert -noprompt -alias partnera -file $wrongCert `
             -keystore $storeB -storepass:env AS2_DEMO_STOREPASS
-        if ($LASTEXITCODE -ne 0) { throw 'Uvoz pogrešnog certifikata u PartnerB keystore nije uspio.' }
+        if ($LASTEXITCODE -ne 0) { throw 'Uvoz pogresnog certifikata u PartnerB keystore nije uspio.' }
 
-        Set-Content -LiteralPath $markerFile -Value "PogresanCertifikat ($(Get-Date -Format 'yyyy-MM-dd HH:mm:ss'))" -Encoding utf8
+        Set-Content -LiteralPath $markerFile -Value "PogresanCertifikat ($(Get-Date -Format 'yyyy-MM-dd HH:mm:ss'))" -Encoding ascii
 
-        Write-Host 'SIMULACIJA AKTIVIRANA: PartnerB sada ima POGREŠAN javni certifikat za alias "partnera".' -ForegroundColor Yellow
+        Write-Host 'SIMULACIJA AKTIVIRANA: PartnerB sada ima POGRESAN javni certifikat za alias "partnera".' -ForegroundColor Yellow
         Write-Host '1. Restartuj OpenAS2 PartnerB (Ctrl+C pa start-partner-b.bat).' -ForegroundColor Cyan
-        Write-Host '2. Pošalji dokument iz aplikacije -> očekivani status: ODBIJENO (kod AS2_POTVRDA_POTPIS).' -ForegroundColor Cyan
+        Write-Host '2. Posalji dokument iz aplikacije -> ocekivani status: ODBIJENO (kod AS2_POTVRDA_POTPIS).' -ForegroundColor Cyan
         Write-Host "3. Za povratak pokreni: ./openas2-setup/scripts/demo-greska-certifikat.ps1 -Akcija VratiCisto -Root `"$Root`"" -ForegroundColor Cyan
     } finally {
         Remove-Item Env:AS2_DEMO_STOREPASS -ErrorAction SilentlyContinue
@@ -127,16 +126,17 @@ if ($Scenario -eq 'PogresanCertifikat') {
 }
 elseif ($Scenario -eq 'NepoznatPartner') {
     Copy-Item -LiteralPath $backupPartnershipsB -Destination $partnershipsB -Force
-    $xml = Get-Content -LiteralPath $partnershipsB -Raw -Encoding UTF8
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    $xml = [System.IO.File]::ReadAllText($partnershipsB, $utf8NoBom)
     if ($xml -notmatch 'as2_id="PartnerA_OID"') {
-        throw 'Nije pronađen as2_id="PartnerA_OID" u PartnerB/config/partnerships.xml.'
+        throw 'Nije pronadjen as2_id="PartnerA_OID" u PartnerB/config/partnerships.xml.'
     }
     $izmijenjeno = $xml.Replace('as2_id="PartnerA_OID"', 'as2_id="NepoznatPartner_OID"')
-    Set-Content -LiteralPath $partnershipsB -Value $izmijenjeno -Encoding utf8
-    Set-Content -LiteralPath $markerFile -Value "NepoznatPartner ($(Get-Date -Format 'yyyy-MM-dd HH:mm:ss'))" -Encoding utf8
+    [System.IO.File]::WriteAllText($partnershipsB, $izmijenjeno, $utf8NoBom)
+    Set-Content -LiteralPath $markerFile -Value "NepoznatPartner ($(Get-Date -Format 'yyyy-MM-dd HH:mm:ss'))" -Encoding ascii
 
-    Write-Host 'SIMULACIJA AKTIVIRANA: PartnerB sada očekuje "NepoznatPartner_OID" umjesto "PartnerA_OID".' -ForegroundColor Yellow
+    Write-Host 'SIMULACIJA AKTIVIRANA: PartnerB sada ocekuje "NepoznatPartner_OID" umjesto "PartnerA_OID".' -ForegroundColor Yellow
     Write-Host '1. Restartuj OpenAS2 PartnerB (Ctrl+C pa start-partner-b.bat).' -ForegroundColor Cyan
-    Write-Host '2. Pošalji dokument iz aplikacije -> očekivani status: ODBIJENO ili GRESKA (nepoznat AS2 partner).' -ForegroundColor Cyan
+    Write-Host '2. Posalji dokument iz aplikacije -> ocekivani status: ODBIJENO ili GRESKA (nepoznat AS2 partner).' -ForegroundColor Cyan
     Write-Host "3. Za povratak pokreni: ./openas2-setup/scripts/demo-greska-certifikat.ps1 -Akcija VratiCisto -Root `"$Root`"" -ForegroundColor Cyan
 }

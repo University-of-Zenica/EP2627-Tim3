@@ -1,4 +1,3 @@
-
 package ba.unze.sigurna_razmjena.service;
 
 import ba.unze.sigurna_razmjena.model.Dokument;
@@ -9,7 +8,6 @@ import ba.unze.sigurna_razmjena.model.TipDokumenta;
 import ba.unze.sigurna_razmjena.repository.DokumentRepository;
 import ba.unze.sigurna_razmjena.repository.PartnerRepository;
 import ba.unze.sigurna_razmjena.repository.RazmjenaRepository;
-
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -17,7 +15,6 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Comparator;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -104,7 +101,6 @@ class As2BridgeServiceIntegrationTest {
 
         partnerA = partnerRepository.save(
                 new Partner("Partner A", "PartnerA_OID", "a@test.ba", true));
-
         partnerB = partnerRepository.save(
                 new Partner("Partner B", "PartnerB_OID", "b@test.ba", false));
     }
@@ -113,8 +109,7 @@ class As2BridgeServiceIntegrationTest {
     void uspjesanMdnPotvrdjujeRazmjenu() throws IOException {
         String trackingId = "123-456";
         String fileName = "PartnerA-PartnerB-" + trackingId + ".mdn";
-
-        Razmjena razmjena = kreirajRazmjenu(trackingId);
+        Razmjena razmjena = kreirajRazmjenu(trackingId, LocalDateTime.now());
 
         String mdn = """
                 Original-Message-ID: <test-123456@partner-a>
@@ -122,95 +117,91 @@ class As2BridgeServiceIntegrationTest {
                 Received-content-MIC: abc123=, sha-256
                 """;
 
-        Files.writeString(
-                TEST_ROOT.resolve("mdn").resolve(fileName),
-                mdn,
-                StandardCharsets.UTF_8
-        );
+        Files.writeString(TEST_ROOT.resolve("mdn").resolve(fileName), mdn, StandardCharsets.UTF_8);
 
         as2BridgeService.pratiOpenAs2();
 
-        Razmjena rezultat = razmjenaRepository.findById(razmjena.getId())
-                .orElseThrow();
-
-        assertEquals(
-                StatusRazmjene.POTVRDJENO_MDN,
-                rezultat.getStatus(),
-                "Uspješan MDN mora potvrditi razmjenu."
-        );
-
-        assertEquals(
-                StatusRazmjene.POTVRDJENO_MDN,
-                rezultat.getDokument().getStatus()
-        );
-
+        Razmjena rezultat = razmjenaRepository.findById(razmjena.getId()).orElseThrow();
+        assertEquals(StatusRazmjene.POTVRDJENO_MDN, rezultat.getStatus());
+        assertEquals(StatusRazmjene.POTVRDJENO_MDN, rezultat.getDokument().getStatus());
         assertNotNull(rezultat.getVrijemeMdn());
         assertNotNull(rezultat.getMdnFingerprint());
-        assertEquals(
-                "automatic-action/MDN-sent-automatically; processed",
-                rezultat.getMdnDisposition()
-        );
-
-        assertTrue(
-                Files.exists(TEST_ROOT.resolve("processed/mdn").resolve(fileName)),
-                "Obrađeni MDN mora biti premješten u arhivski folder."
-        );
-
-        assertFalse(
-                Files.exists(TEST_ROOT.resolve("mdn").resolve(fileName)),
-                "MDN više ne smije biti u ulaznom folderu."
-        );
+        assertNull(rezultat.getKodGreske());
+        assertNull(rezultat.getOpisGreske());
+        assertEquals("automatic-action/MDN-sent-automatically; processed", rezultat.getMdnDisposition());
+        assertTrue(Files.exists(TEST_ROOT.resolve("processed/mdn").resolve(fileName)));
+        assertFalse(Files.exists(TEST_ROOT.resolve("mdn").resolve(fileName)));
     }
 
     @Test
-    void neuspjesanMdnOdbijaRazmjenu() throws IOException {
+    void neuspjesanMdnOdbijaRazmjenuIEvidentiraGresku() throws IOException {
         String trackingId = "789-101";
         String fileName = "PartnerA-PartnerB-" + trackingId + ".mdn";
-
-        Razmjena razmjena = kreirajRazmjenu(trackingId);
+        Razmjena razmjena = kreirajRazmjenu(trackingId, LocalDateTime.now());
 
         String mdn = """
                 Original-Message-ID: <test-789101@partner-a>
-                Disposition: automatic-action/MDN-sent-automatically; failed
+                Disposition: automatic-action/MDN-sent-automatically; processed/error: authentication-failed
                 """;
 
+        Files.writeString(TEST_ROOT.resolve("mdn").resolve(fileName), mdn, StandardCharsets.UTF_8);
+
+        as2BridgeService.pratiOpenAs2();
+
+        Razmjena rezultat = razmjenaRepository.findById(razmjena.getId()).orElseThrow();
+        assertEquals(StatusRazmjene.ODBIJENO, rezultat.getStatus());
+        assertEquals(StatusRazmjene.ODBIJENO, rezultat.getDokument().getStatus());
+        assertEquals("AS2_POTVRDA_POTPIS", rezultat.getKodGreske());
+        assertNotNull(rezultat.getOpisGreske());
+        assertNotNull(rezultat.getVrijemeGreske());
+        assertNotNull(rezultat.getVrijemeMdn());
+        assertNotNull(rezultat.getMdnFingerprint());
+        assertTrue(Files.exists(TEST_ROOT.resolve("processed/mdn").resolve(fileName)));
+        assertFalse(Files.exists(TEST_ROOT.resolve("mdn").resolve(fileName)));
+    }
+
+    @Test
+    void fajlUErrorFolderuPostavljaStatusGreskaIArhiviraSe() throws IOException {
+        String trackingId = "555-1";
+        String fileName = "PartnerA-PartnerB-" + trackingId + ".xml";
+        Razmjena razmjena = kreirajRazmjenu(trackingId, LocalDateTime.now());
+
+        Path podfolder = TEST_ROOT.resolve("error").resolve("2026-12-25").resolve("PartnerB_OID");
+        Files.createDirectories(podfolder);
         Files.writeString(
-                TEST_ROOT.resolve("mdn").resolve(fileName),
-                mdn,
+                podfolder.resolve(fileName),
+                "java.net.ConnectException: Connection refused",
                 StandardCharsets.UTF_8
         );
 
         as2BridgeService.pratiOpenAs2();
 
-        Razmjena rezultat = razmjenaRepository.findById(razmjena.getId())
-                .orElseThrow();
-
-        assertEquals(
-                StatusRazmjene.ODBIJENO,
-                rezultat.getStatus(),
-                "Neuspješan MDN mora odbiti razmjenu."
-        );
-
-        assertEquals(
-                StatusRazmjene.ODBIJENO,
-                rezultat.getDokument().getStatus()
-        );
-
-        assertNotNull(rezultat.getVrijemeMdn());
-        assertNotNull(rezultat.getMdnFingerprint());
-
-        assertTrue(
-                Files.exists(TEST_ROOT.resolve("processed/mdn").resolve(fileName)),
-                "I neuspješan MDN mora biti arhiviran nakon obrade."
-        );
-
-        assertFalse(
-                Files.exists(TEST_ROOT.resolve("mdn").resolve(fileName)),
-                "Neuspješan MDN ne smije ostati u ulaznom folderu."
-        );
+        Razmjena rezultat = razmjenaRepository.findById(razmjena.getId()).orElseThrow();
+        assertEquals(StatusRazmjene.GRESKA, rezultat.getStatus());
+        assertEquals(StatusRazmjene.GRESKA, rezultat.getDokument().getStatus());
+        assertEquals("AS2_PARTNER_NEDOSTUPAN", rezultat.getKodGreske());
+        assertNotNull(rezultat.getOpisGreske());
+        assertNotNull(rezultat.getVrijemeGreske());
+        assertTrue(Files.exists(TEST_ROOT.resolve("processed/error").resolve(fileName)));
+        assertFalse(Files.exists(podfolder.resolve(fileName)));
     }
 
-    private Razmjena kreirajRazmjenu(String trackingId) {
+    @Test
+    void istekRokaZaMdnPostavljaStatusIsteklo() {
+        String trackingId = "900-1";
+        Razmjena razmjena = kreirajRazmjenu(trackingId, LocalDateTime.now().minusHours(2));
+
+        as2BridgeService.pratiOpenAs2();
+
+        Razmjena rezultat = razmjenaRepository.findById(razmjena.getId()).orElseThrow();
+        assertEquals(StatusRazmjene.ISTEKLO, rezultat.getStatus());
+        assertEquals(StatusRazmjene.ISTEKLO, rezultat.getDokument().getStatus());
+        assertEquals("AS2_MDN_ISTEKLO", rezultat.getKodGreske());
+        assertNotNull(rezultat.getOpisGreske());
+        assertNotNull(rezultat.getVrijemeGreske());
+    }
+
+    private Razmjena kreirajRazmjenu(String trackingId, LocalDateTime vrijemeSlanja) {
         Dokument dokument = new Dokument();
         dokument.setTip(TipDokumenta.NARUDZBA);
         dokument.setBrojDokumenta("TEST-" + trackingId);
@@ -219,7 +210,6 @@ class As2BridgeServiceIntegrationTest {
         dokument.setPrimalac(partnerB);
         dokument.setStatus(StatusRazmjene.POSLANO);
         dokument.setVrijemeKreiranja(LocalDateTime.now());
-
         dokument = dokumentRepository.save(dokument);
 
         Razmjena razmjena = new Razmjena(
@@ -227,9 +217,8 @@ class As2BridgeServiceIntegrationTest {
                 dokument,
                 StatusRazmjene.POSLANO,
                 1,
-                LocalDateTime.now()
+                vrijemeSlanja
         );
-
         return razmjenaRepository.save(razmjena);
     }
 }

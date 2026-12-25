@@ -15,6 +15,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,15 +26,29 @@ public class As2OutboundService {
     private final RazmjenaRepository razmjenaRepository;
     private final XmlDokumentService xmlDokumentService;
     private final Path outbox;
+    private final String partnerAId;
+    private final String partnerBId;
 
     public As2OutboundService(DokumentRepository dokumentRepository,
                               RazmjenaRepository razmjenaRepository,
                               XmlDokumentService xmlDokumentService,
-                              @Value("${as2.folders.outbox}") String outbox) {
+                              String outbox) {
+        this(dokumentRepository, razmjenaRepository, xmlDokumentService, outbox, "PartnerA_OID", "PartnerB_OID");
+    }
+
+    @Autowired
+    public As2OutboundService(DokumentRepository dokumentRepository,
+                              RazmjenaRepository razmjenaRepository,
+                              XmlDokumentService xmlDokumentService,
+                              @Value("${as2.folders.outbox}") String outbox,
+                              @Value("${as2.partner-a-id:PartnerA_OID}") String partnerAId,
+                              @Value("${as2.partner-b-id:PartnerB_OID}") String partnerBId) {
         this.dokumentRepository = dokumentRepository;
         this.razmjenaRepository = razmjenaRepository;
         this.xmlDokumentService = xmlDokumentService;
         this.outbox = Path.of(outbox);
+        this.partnerAId = partnerAId;
+        this.partnerBId = partnerBId;
     }
 
     @Transactional
@@ -96,6 +111,14 @@ public class As2OutboundService {
             throw new XmlValidacijaException(
                     "Pošiljalac i primalac moraju biti različiti partneri sa definisanim AS2 ID-em.",
                     List.of("Neispravni podaci o partnerima."));
+        }
+        if (!partnerAId.equals(dokument.getPosiljalac().getAs2Id())
+                || !partnerBId.equals(dokument.getPrimalac().getAs2Id())) {
+            throw new XmlValidacijaException(
+                    "Nepoznat ili nekonfigurisan AS2 partner. Aplikacija podržava slanje od '"
+                            + partnerAId + "' prema '" + partnerBId + "'.",
+                    List.of("Nepoznat AS2 partner: " + dokument.getPosiljalac().getAs2Id()
+                            + " -> " + dokument.getPrimalac().getAs2Id()));
         }
         if (dokument.getStavke() == null || dokument.getStavke().isEmpty()) {
             throw new XmlValidacijaException(

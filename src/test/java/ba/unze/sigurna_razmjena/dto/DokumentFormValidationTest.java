@@ -53,6 +53,24 @@ class DokumentFormValidationTest {
         assertEquals(2, greske.size());
     }
 
+    @Test
+    void odbijaNedozvoljeneZnakoveUBrojuDokumenta() {
+        DokumentForm form = kreirajValidnuFormu();
+        form.setBrojDokumenta("NAR<2026>#01");
+
+        Set<ConstraintViolation<DokumentForm>> greske = validator.validate(form);
+        assertFalse(greske.isEmpty());
+    }
+
+    @Test
+    void odbijaPrevelikuKolicinuICijenu() {
+        DokumentForm form = kreirajValidnuFormu();
+        form.setStavke(List.of(new StavkaForm("Server", 1_000_001, new BigDecimal("100000000.00"))));
+
+        Set<ConstraintViolation<DokumentForm>> greske = validator.validate(form);
+        assertTrue(greske.size() >= 2);
+    }
+
     private DokumentForm kreirajValidnuFormu() {
         DokumentForm form = new DokumentForm();
         form.setTip(TipDokumenta.NARUDZBA);

@@ -41,7 +41,14 @@
                 <td th:text="${d.posiljalac.naziv}"></td>
                 <td th:text="${d.primalac.naziv}"></td>
                 <td class="text-end" th:text="${#numbers.formatDecimal(d.ukupanIznos, 1, 2) + ' ' + d.valuta}"></td>
-                <td><span class="badge text-bg-secondary status-badge" th:text="${d.status.naziv}"></span></td>
+                <td>
+                    <span class="badge status-badge"
+                          th:classappend="${d.status.name() == 'POTVRDJENO_MDN' ? 'bg-success' :
+                          (d.status.name() == 'ODBIJENO' or d.status.name() == 'GRESKA' ? 'bg-danger' :
+                          (d.status.name() == 'ISTEKLO' ? 'bg-warning text-dark' :
+                          (d.status.name() == 'POSLANO' ? 'bg-info text-dark' : 'bg-secondary')))}"
+                          th:text="${d.status.naziv}"></span>
+                </td>
                 <td class="text-end text-nowrap">
                     <a class="btn btn-sm btn-outline-primary" th:href="@{/dokumenti/{id}(id=${d.id})}">Detalji</a>
                     <button type="button" class="btn btn-sm btn-success btn-poslati"
@@ -72,8 +79,13 @@
                 const response = await fetch(`/api/dokumenti/${id}/posalji`, { method: 'POST' });
                 if (!response.ok) {
                     const body = await response.text();
+                    let poruka = body;
+                    try {
+                        const parsed = JSON.parse(body);
+                        poruka = parsed.message || parsed.poruka || parsed.error || body;
+                    } catch {}
                     listaPoruka.className = 'alert alert-danger';
-                    listaPoruka.textContent = `Slanje nije uspjelo (HTTP ${response.status}). ${body}`;
+                    listaPoruka.textContent = `Slanje nije uspjelo: ${poruka || 'HTTP ' + response.status}`;
                     button.disabled = false;
                     return;
                 }
@@ -81,7 +93,11 @@
                 const result = await response.json();
                 listaPoruka.className = 'alert alert-success';
                 listaPoruka.textContent = `Dokument je predan za slanje. ID praćenja: ${result.trackingId}.`;
-                button.closest('tr').querySelector('.status-badge').textContent = 'Poslano';
+                const badge = button.closest('tr').querySelector('.status-badge');
+                if (badge) {
+                    badge.className = 'badge status-badge bg-info text-dark';
+                    badge.textContent = 'Poslano';
+                }
             } catch (error) {
                 listaPoruka.className = 'alert alert-danger';
                 listaPoruka.textContent = `Greška pri komunikaciji sa serverom: ${error.message}`;

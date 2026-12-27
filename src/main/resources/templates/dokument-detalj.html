@@ -17,10 +17,13 @@
             <a class="btn btn-sm btn-outline-primary" th:href="@{/dokumenti/{id}/xml(id=${dokument.id})}" target="_blank">
                 Otvori XML
             </a>
+            <a class="btn btn-sm btn-outline-primary" th:href="@{/dokumenti/{id}/xml/preuzmi(id=${dokument.id})}">
+                Preuzmi XML
+            </a>
             <button type="button" class="btn btn-sm btn-success" id="posaljiAs2Btn"
-                    th:if="${dokument.status.name() != 'POSLANO' and dokument.status.name() != 'POTVRDJENO_MDN'}"
-                    th:attr="data-dokument-id=${dokument.id}">
-                Pošalji putem AS2
+                    th:if="${dokument.status.name() == 'KREIRANO' or dokument.status.name() == 'GRESKA' or dokument.status.name() == 'ODBIJENO' or dokument.status.name() == 'ISTEKLO'}"
+                    th:attr="data-dokument-id=${dokument.id},data-action=${dokument.status.name() == 'KREIRANO' ? 'posalji' : 'ponovi'}"
+                    th:text="${dokument.status.name() == 'KREIRANO' ? 'Pošalji putem AS2' : 'Ponovi slanje'}">
             </button>
         </div>
     </div>
@@ -79,7 +82,7 @@
                 <td>Poslano</td>
                 <td th:text="${r.brojPokusaja}"></td>
                 <td>—</td>
-                <td th:text="${r.trackingId != null ? 'ID praćenja: ' + r.trackingId : '—'}"></td>
+                <td th:text="${r.messageId != null ? 'Message-ID: ' + r.messageId : 'ID praćenja: ' + r.trackingId}"></td>
             </tr>
             <tr th:each="r : ${statusnaHistorija}" th:if="${r.status != null and r.status.name() != 'POSLANO'}">
                 <td th:text="${r.vrijemeStatusa != null ? #temporals.format(r.vrijemeStatusa, 'dd.MM.yyyy HH:mm:ss') : '—'}"></td>
@@ -134,7 +137,7 @@
             as2Poruka.textContent = 'Predaja dokumenta u OpenAS2 outbox...';
 
             try {
-                const resp = await fetch(`/api/dokumenti/${id}/posalji`, { method: 'POST' });
+                const resp = await fetch(`/api/dokumenti/${id}/${posaljiBtn.dataset.action}`, { method: 'POST' });
                 const text = await resp.text();
                 if (resp.ok) {
                     const data = JSON.parse(text);

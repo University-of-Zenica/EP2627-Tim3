@@ -59,6 +59,16 @@ class DokumentControllerTest {
     }
 
     @Test
+    void xmlSePreuzimaKaoDatoteka() throws Exception {
+        Dokument dokument = dokumentRepository.findAll().getFirst();
+        mockMvc.perform(get("/dokumenti/" + dokument.getId() + "/xml/preuzmi"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", "attachment; filename=\"dokument-" + dokument.getId() + ".xml\""))
+                .andExpect(content().string(dokument.getXmlSadrzaj()));
+    }
+
+
+    @Test
     void prikaziFormu_vraca200() throws Exception {
         mockMvc.perform(get("/dokumenti/novi"))
                 .andExpect(status().isOk())

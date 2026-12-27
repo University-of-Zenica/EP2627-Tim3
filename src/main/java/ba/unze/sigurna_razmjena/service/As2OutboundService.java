@@ -15,6 +15,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,8 +39,30 @@ public class As2OutboundService {
 
     @Transactional
     public Razmjena posalji(Long dokumentId) throws IOException {
-        Dokument dokument = dokumentRepository.findById(dokumentId)
+        Dokument dokument = pronadjiDokument(dokumentId);
+        if (dokument.getStatus() != StatusRazmjene.KREIRANO) {
+            throw new IllegalStateException("Za neuspješnu razmjenu koristite ponovno slanje.");
+        }
+        return izvrsiSlanje(dokument);
+    }
+
+    @Transactional
+    public Razmjena ponovi(Long dokumentId) throws IOException {
+        Dokument dokument = pronadjiDokument(dokumentId);
+        if (!Set.of(StatusRazmjene.GRESKA, StatusRazmjene.ODBIJENO, StatusRazmjene.ISTEKLO)
+                .contains(dokument.getStatus())) {
+            throw new IllegalStateException("Ponovno slanje je dostupno samo nakon greške, odbijanja ili isteka.");
+        }
+        return izvrsiSlanje(dokument);
+    }
+
+    private Dokument pronadjiDokument(Long dokumentId) {
+        return dokumentRepository.findById(dokumentId)
                 .orElseThrow(() -> new IllegalArgumentException("Dokument nije pronađen: " + dokumentId));
+    }
+
+    private Razmjena izvrsiSlanje(Dokument dokument) throws IOException {
+        Long dokumentId = dokument.getId();
 
         if (dokument.getStatus() == StatusRazmjene.POSLANO) {
             throw new IllegalStateException("Dokument je već poslan i trenutno je u obradi (čeka MDN).");

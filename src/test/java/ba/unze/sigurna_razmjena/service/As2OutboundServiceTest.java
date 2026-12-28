@@ -18,16 +18,9 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 class As2OutboundServiceTest {
 
@@ -98,6 +91,28 @@ class As2OutboundServiceTest {
 
         assertThrows(XmlValidacijaException.class, () -> service.posalji(58L));
         assertFalse(Files.exists(tempDir.resolve("PartnerA-PartnerB-58-1.xml")));
+        verify(razmjenaRepository, never()).save(any());
+    }
+
+    @Test
+    void posalji_odbijaNepoznatogAs2PartneraPrijeUpisaUOutbox() {
+        DokumentRepository dokumentRepository = mock(DokumentRepository.class);
+        RazmjenaRepository razmjenaRepository = mock(RazmjenaRepository.class);
+        Dokument dokument = kreirajValidanDokument(61L);
+        Partner nepoznati = new Partner("Nepoznati d.o.o.", "NepoznatPartner_OID", "x@test.ba", false);
+        nepoznati.setId(99L);
+        dokument.setPrimalac(nepoznati);
+        dokument.setXmlSadrzaj(xmlDokumentService.generisiIValidirajXml(dokument));
+
+        when(dokumentRepository.findById(61L)).thenReturn(Optional.of(dokument));
+        when(razmjenaRepository.existsByStatus(StatusRazmjene.POSLANO)).thenReturn(false);
+
+        As2OutboundService service = new As2OutboundService(
+                dokumentRepository, razmjenaRepository, xmlDokumentService, tempDir.toString());
+
+        XmlValidacijaException ex = assertThrows(XmlValidacijaException.class, () -> service.posalji(61L));
+        assertTrue(ex.getMessage().contains("Nepoznat"));
+        assertFalse(Files.exists(tempDir.resolve("PartnerA-PartnerB-61-1.xml")));
         verify(razmjenaRepository, never()).save(any());
     }
 

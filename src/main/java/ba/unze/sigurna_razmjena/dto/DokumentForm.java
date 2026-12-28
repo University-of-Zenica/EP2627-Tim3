@@ -19,6 +19,8 @@ public class DokumentForm {
 
     @NotBlank(message = "Broj dokumenta je obavezan.")
     @Size(max = 50, message = "Broj dokumenta može imati najviše 50 znakova.")
+    @Pattern(regexp = "^[A-Za-z0-9 ._/-]+$",
+            message = "Broj dokumenta smije sadržavati samo slova, brojeve, razmak, tačku, crticu, kosu crtu i donju crtu.")
     private String brojDokumenta;
 
     @NotNull(message = "Datum dokumenta je obavezan.")

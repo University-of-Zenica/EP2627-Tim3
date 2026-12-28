@@ -1,7 +1,9 @@
 package ba.unze.sigurna_razmjena.dto;
 
+import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -16,11 +18,13 @@ public class StavkaForm {
 
     @NotNull(message = "Količina je obavezna.")
     @Min(value = 1, message = "Količina mora biti najmanje 1.")
+    @Max(value = 1_000_000, message = "Količina može biti najviše 1.000.000.")
     private Integer kolicina = 1;
 
     @NotNull(message = "Jedinična cijena je obavezna.")
     @DecimalMin(value = "0.01", message = "Jedinična cijena mora biti veća od 0.")
-    @Digits(integer = 10, fraction = 2, message = "Cijena može imati najviše 2 decimale.")
+    @DecimalMax(value = "99999999.99", message = "Jedinična cijena ne smije prelaziti 99.999.999,99.")
+    @Digits(integer = 8, fraction = 2, message = "Cijena može imati najviše 2 decimale.")
     private BigDecimal jedinicnaCijena;
 
     public StavkaForm() {

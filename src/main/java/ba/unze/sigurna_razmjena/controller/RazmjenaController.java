@@ -23,14 +23,17 @@ public class RazmjenaController {
                         @RequestParam(required = false) TipDokumenta tip,
                         @RequestParam(required = false) String partner,
                         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate od,
-                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate doDatuma,
+                        @RequestParam(name = "do", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate doDatuma,
                         Model model) {
-        var razmjene = repository.pretrazi(status, tip,
+        boolean neispravanPeriod = od != null && doDatuma != null && od.isAfter(doDatuma);
+        var razmjene = neispravanPeriod ? java.util.List.<ba.unze.sigurna_razmjena.model.Razmjena>of() : repository.pretrazi(status, tip,
                 partner == null || partner.isBlank() ? null : partner.trim(),
                 od == null ? null : od.atStartOfDay(),
                 doDatuma == null ? null : doDatuma.plusDays(1).atStartOfDay());
         Map<StatusRazmjene, Long> statistika = new EnumMap<>(StatusRazmjene.class);
+        for (StatusRazmjene s : StatusRazmjene.values()) statistika.put(s, 0L);
         repository.brojPoStatusu().forEach(red -> statistika.put((StatusRazmjene) red[0], (Long) red[1]));
+        if (neispravanPeriod) model.addAttribute("greskaFiltera", "Datum od mora biti prije ili jednak datumu do.");
         model.addAttribute("razmjene", razmjene);
         model.addAttribute("statistika", statistika);
         model.addAttribute("statusi", StatusRazmjene.values());

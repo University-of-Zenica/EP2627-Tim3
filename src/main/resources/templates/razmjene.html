@@ -10,6 +10,7 @@
 <nav th:replace="~{fragments/app-shell :: navigation('exchanges')}"></nav>
 <main class="container py-4">
     <h1 class="h3 mb-3">Razmjene</h1>
+    <h2 class="h5">Ukupno po statusu</h2>
     <section class="row g-2 mb-4" aria-label="Broj razmjena po statusu">
         <div class="col-6 col-md-3" th:each="entry : ${statistika}">
             <div class="card"><div class="card-body py-3"><div class="text-secondary" th:text="${entry.key}">Status</div>
@@ -17,6 +18,7 @@
         </div>
         <div class="col-6 col-md-3" th:if="${#maps.isEmpty(statistika)}"><div class="card"><div class="card-body py-3 text-secondary">Još nema razmjena</div></div></div>
     </section>
+    <div class="alert alert-warning" th:if="${greskaFiltera}" th:text="${greskaFiltera}"></div>
     <form class="card card-body mb-3" method="get" action="/razmjene">
         <div class="row g-2 align-items-end">
             <div class="col-md"><label class="form-label" for="status">Status</label><select class="form-select" id="status" name="status"><option value="">Svi</option><option th:each="s : ${statusi}" th:value="${s}" th:text="${s}" th:selected="${s == status}"></option></select></div>

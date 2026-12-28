@@ -1,54 +1,75 @@
 # Sigurna razmjena narudžbi i faktura
 
-Java web aplikacija za evidenciju poslovnih dokumenata i razmjenu preko AS2 protokola. Ciljna integracija koristi OpenAS2; trenutno dostupni dio repozitorija sadrži Spring Boot početnu aplikaciju, H2/JPA i pregled evidencije razmjena.
+Web aplikacija vodi evidenciju poslovnih dokumenata i prati razmjenu XML-a preko dvije OpenAS2 instance.
 
-## Projektni tim
+## Tim
 
-- **Anes Kubat** (predstavnik tima)
-- **Inas Karahmet**
-- **Lamija Mehić**
+Anes Kubat, Inas Karahmet i Lamija Mehić.
 
-## Arhitektura
+## Arhitektura i verzije
 
-- Java i Spring Boot aplikacija pruža web interfejs preko Thymeleaf predložaka.
-- Spring Data JPA čuva dokumente, partnere i pokušaje razmjene u H2 bazi.
-- OpenAS2 instance A i B služe za AS2 transport; lokalna konfiguracija i ručni prototip opisani su u [`openas2-setup/README.md`](openas2-setup/README.md).
-- Pregled razmjena je dostupan na `/razmjene`; filteri obuhvataju status, tip dokumenta, partnera i datum slanja.
+Spring Boot 4.2.0 aplikacija koristi Thymeleaf, Spring Data JPA i H2. Dokument se validira prema XSD-u i zapisuje u outbox Partnera A. OpenAS2 4.15 šalje potpisanu i šifriranu poruku Partneru B, a aplikacija iz direktorija prati MDN i status. Pozitivan MDN potvrđuje tehnički prijem. Lokalni transport koristi HTTP; odluka i ograničenja opisani su u [sigurnosnom poglavlju](docs/02-arhitektura-sigurnost.md).
 
-## Verzije i pokretanje aplikacije
+Projekt se kompajlira za Java 21. Preporučen je JDK 21; Maven Wrapper je uspješno testiran i s lokalnim JDK 27 uz ciljnu verziju 21. Provjeriti aktivni JDK komandom `java -version`.
 
-Projekat je podešen na Java 21 i Spring Boot 4.2.0 u `pom.xml`. Koristite kompatibilni JDK i Maven Wrapper:
+## Pokretanje na Windowsu
+
+1. Klonirati repozitorij i otvoriti PowerShell u njegovom korijenu. Potrebni su JDK s `keytool` i dvije raspakovane OpenAS2 instance s folderima `bin` i `lib`. Pripremiti ih kao `C:\OpenAS2\PartnerA` i `C:\OpenAS2\PartnerB`. Portovi 10080–10083 moraju biti slobodni.
+2. Jednom generisati lokalne testne certifikate i konfiguracije. Unijeti testnu lozinku kada skripta zatraži. Postojeće konfiguracije skripta prethodno kopira u backup unutar OpenAS2 roota.
 
 ```powershell
-./mvnw.cmd spring-boot:run
+.\scripts\check-example-config.ps1
+.\openas2-setup\scripts\generate-certs.ps1 -Root C:/OpenAS2
 ```
 
-Na Linuxu/macOS-u:
+3. U dva odvojena terminala, iz korijena projekta, pokrenuti instance.
 
-```sh
-./mvnw spring-boot:run
+```powershell
+.\openas2-setup\scripts\start-partner-a.bat C:/OpenAS2
 ```
 
-Otvorite `http://localhost:8080/` ili `http://localhost:8080/razmjene`. H2 konzola, ako je uključena konfiguracijom, dostupna je na `http://localhost:8080/h2-console`.
+```powershell
+.\openas2-setup\scripts\start-partner-b.bat C:/OpenAS2
+```
 
-## OpenAS2 demo
+4. U trećem terminalu povezati aplikaciju s tim instancama i pokrenuti je. Ako se koristi drugi root, prilagoditi sve putanje.
 
-Repozitorij sadrži primjere partnerstva bez lozinki i dokumentovan ručni prototip. Za preduslove, portove, lokalne putanje, pokretanje instanci i test Partner A → Partner B pogledati [`openas2-setup/README.md`](openas2-setup/README.md). Privatne ključeve, keystore fajlove i lozinke pripremiti lokalno i nikad ih ne commitovati.
+```powershell
+$env:AS2_OUTBOX = 'C:/OpenAS2/PartnerA/data/outbox/PartnerB_OID'
+$env:AS2_SENT = 'C:/OpenAS2/PartnerA/data/sent'
+$env:AS2_MDN = 'C:/OpenAS2/PartnerA/data/PartnerA_OID-PartnerB_OID/mdn'
+$env:AS2_ERROR = 'C:/OpenAS2/PartnerA/data/outbox/error'
+$env:AS2_PROCESSED = 'C:/OpenAS2/PartnerA/data/app-processed'
+$env:AS2_MDN_PROCESSED = 'C:/OpenAS2/PartnerA/data/app-processed/mdn'
+$env:AS2_ERROR_PROCESSED = 'C:/OpenAS2/PartnerA/data/app-processed/error'
+$env:AS2_PARTNER_B_INBOX = 'C:/OpenAS2/PartnerB/data/PartnerA_OID-PartnerB_OID/inbox'
+$env:AS2_PARTNER_A_ID = 'PartnerA_OID'
+.\mvnw.cmd spring-boot:run
+```
 
-Web aplikacija se povezuje s OpenAS2 instancama preko foldera: šalje XML u outbox, prati sent/MDN/error rezultate i uvozi XML iz Partner B inboxa. Putanje instanci podešavaju se varijablama okruženja prije pokretanja aplikacije; detalji su u [uputama za OpenAS2 integraciju](docs/as2-integracija.md).
+Otvoriti [aplikaciju](http://localhost:8080/). Na Linuxu/macOS-u koristiti `./mvnw spring-boot:run`, Bash skripte iz [OpenAS2 uputa](openas2-setup/README.md) i odgovarajuće varijable okruženja.
 
-Za ponovnu demonstraciju koristiti novi jedinstveni naziv/ID poruke i očistiti prethodne testne fajlove iz lokalnih outbox/inbox/MDN foldera prema uputama u OpenAS2 README-u. Automatizovanu reset skriptu još treba dodati.
+## Demonstracija
 
-## Uobičajeni problemi
+- Kreirati narudžbu ili fakturu, otvoriti detalje i preuzeti XML. Pokrenuti slanje i na `/razmjene` pratiti status i MDN. Na `/primljeno` provjeriti prijem kod B. Filtrirati po statusu, tipu, partneru ili datumu.
+- Za slučaj greške zaustaviti samo B u lokalnom demo okruženju, poslati novi dokument i sačekati `GRESKA` ili `ISTEKLO`. Ponovo pokrenuti B i na detalju dokumenta izabrati ponovno slanje. Historija prikazuje novi pokušaj. OpenAS2 može imati vlastite pokušaje ponavljanja, pa ishod zavisi od njegove konfiguracije.
+- Za testove pokrenuti `.\mvnw.cmd test`.
 
-- **Aplikacija se ne pokreće:** provjeriti aktivni JDK (`java -version`) i Maven Wrapper.
-- **Port 8080 je zauzet:** osloboditi port ili postaviti `server.port` u lokalnoj konfiguraciji.
-- **Razmjene su prazne:** H2 baza je nova i početni podaci još nisu dodani; pregled prikazuje zapise koji postoje u bazi.
-- **OpenAS2 veza nije dostupna:** provjeriti da su obje instance pokrenute, AS2 ID-jevi i certifikati usklađeni, te da su outbox/inbox putanje dostupne; pogledati troubleshooting u OpenAS2 README-u.
+## Reset demo stanja
 
-## Dokumentacija
+Zaustaviti aplikaciju i obje OpenAS2 instance. Skripta arhivira lokalnu H2 bazu i radne foldere u `demo-backup/`. Parametar `-OpenAs2Root` uključuje poznate demo foldere instalacije. Konfiguracije i certifikati ostaju na mjestu. Prvo se može pregledati plan:
 
-- [Plan testiranja i evidencija rezultata](docs/03-testiranje-evaluacija.md)
-- [Checklist rotacijskog testiranja](docs/04-rotacija-checklista.md)
-- [Povezivanje aplikacije i OpenAS2](docs/as2-integracija.md)
-- [AS2 arhitektura i sigurnost](docs/02-arhitektura-sigurnost.md)
+```powershell
+.\scripts\reset-demo.ps1 -OpenAs2Root C:/OpenAS2 -WhatIf
+.\scripts\reset-demo.ps1 -OpenAs2Root C:/OpenAS2
+```
+
+Nakon potvrde ponovo pokrenuti A, B i aplikaciju. Backup može sadržavati poslovne dokumente i treba ga čuvati lokalno.
+
+## Česti problemi
+
+- Ako je port zauzet, provjeriti pokrenute procese i osloboditi odgovarajući port prije starta.
+- Ako status ostaje `POSLANO`, provjeriti A/B logove, putanje iz varijabli i rok `AS2_MDN_TIMEOUT_SECONDS` (podrazumijevano 120).
+- Ako nema MDN-a, provjeriti AS2 ID-jeve, certifikate, dostupnost B i direktorije `mdn` i `error`.
+- Privatne ključeve, lozinke i aktivne konfiguracije ne slati u Git. Za detalje provjeriti [integraciju](docs/as2-integracija.md) i [testiranje](docs/03-testiranje-evaluacija.md).
+

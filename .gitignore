@@ -41,6 +41,7 @@ Thumbs.db
 *.trace.db
 *.lock.db
 /data/
+/demo-backup/
 
 ### Certifikati, ključevi i tajne ###
 *.p12

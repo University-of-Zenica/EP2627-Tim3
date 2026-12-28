@@ -72,4 +72,3 @@ Nakon potvrde ponovo pokrenuti A, B i aplikaciju. Backup može sadržavati poslo
 - Ako status ostaje `POSLANO`, provjeriti A/B logove, putanje iz varijabli i rok `AS2_MDN_TIMEOUT_SECONDS` (podrazumijevano 120).
 - Ako nema MDN-a, provjeriti AS2 ID-jeve, certifikate, dostupnost B i direktorije `mdn` i `error`.
 - Privatne ključeve, lozinke i aktivne konfiguracije ne slati u Git. Za detalje provjeriti [integraciju](docs/as2-integracija.md) i [testiranje](docs/03-testiranje-evaluacija.md).
-

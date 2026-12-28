@@ -51,4 +51,4 @@ public class As2SendController {
                     "Ne mogu zapisati XML u OpenAS2 outbox folder.", ex);
         }
     }
-}   
+}

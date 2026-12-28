@@ -24,11 +24,21 @@ public class As2SendController {
 
     @PostMapping("/{id}/posalji")
     public ResponseEntity<Map<String, Object>> posalji(@PathVariable Long id) {
+        return obradiSlanje(id, false);
+    }
+
+    @PostMapping("/{id}/ponovi")
+    public ResponseEntity<Map<String, Object>> ponovi(@PathVariable Long id) {
+        return obradiSlanje(id, true);
+    }
+
+    private ResponseEntity<Map<String, Object>> obradiSlanje(Long id, boolean ponavljanje) {
         try {
-            Razmjena razmjena = outboundService.posalji(id);
+            Razmjena razmjena = ponavljanje ? outboundService.ponovi(id) : outboundService.posalji(id);
             return ResponseEntity.status(HttpStatus.ACCEPTED).body(Map.of(
                     "trackingId", razmjena.getTrackingId(),
                     "status", razmjena.getStatus().name(),
+                    "brojPokusaja", razmjena.getBrojPokusaja(),
                     "vrijemeSlanja", razmjena.getVrijemeSlanja().toString()));
         } catch (IllegalArgumentException ex) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, ex.getMessage(), ex);
@@ -41,4 +51,4 @@ public class As2SendController {
                     "Ne mogu zapisati XML u OpenAS2 outbox folder.", ex);
         }
     }
-}   
+}

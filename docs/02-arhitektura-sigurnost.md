@@ -61,3 +61,9 @@ sequenceDiagram
     A->>App: MDN/sent/error direktorij
     App->>App: Upari poruku i ažuriraj status
 ```
+
+## Odluka o TLS-u
+
+Za lokalnu demonstraciju zadržan je HTTP na lokalnim portovima. AS2 konfiguracija predviđa potpisivanje i šifriranje sadržaja, dok TLS nije podešen. Za produkcijsko okruženje potrebno je uvesti HTTPS s provjerom certifikata, ograničiti mrežni pristup i prikupiti dokaze o provjeri potpisa i šifriranju iz OpenAS2 logova. Pozitivan MDN i MIC sami ne dokazuju sve kriptografske postavke.
+
+Aplikacija čuva historiju pokušaja. Ponovno slanje dobija novi identifikator praćenja, dok stvarni AS2 Message-ID dodjeljuje OpenAS2 i aplikacija ga bilježi iz MDN-a. Lozinke i privatni ključevi ostaju u lokalnoj konfiguraciji.

@@ -52,9 +52,9 @@
                 <td class="text-end text-nowrap">
                     <a class="btn btn-sm btn-outline-primary" th:href="@{/dokumenti/{id}(id=${d.id})}">Detalji</a>
                     <button type="button" class="btn btn-sm btn-success btn-poslati"
-                            th:if="${d.status.name() != 'POSLANO' and d.status.name() != 'POTVRDJENO_MDN'}"
-                            th:attr="data-dokument-id=${d.id},data-broj=${d.brojDokumenta}">
-                        Pošalji
+                            th:if="${d.status.name() == 'KREIRANO' or d.status.name() == 'GRESKA' or d.status.name() == 'ODBIJENO' or d.status.name() == 'ISTEKLO'}"
+                            th:attr="data-dokument-id=${d.id},data-broj=${d.brojDokumenta},data-action=${d.status.name() == 'KREIRANO' ? 'posalji' : 'ponovi'}"
+                            th:text="${d.status.name() == 'KREIRANO' ? 'Pošalji' : 'Ponovi slanje'}">
                     </button>
                 </td>
             </tr>
@@ -76,7 +76,7 @@
             listaPoruka.textContent = `Predajem dokument ${button.dataset.broj} u OpenAS2 outbox...`;
 
             try {
-                const response = await fetch(`/api/dokumenti/${id}/posalji`, { method: 'POST' });
+                const response = await fetch(`/api/dokumenti/${id}/${button.dataset.action}`, { method: 'POST' });
                 if (!response.ok) {
                     const body = await response.text();
                     let poruka = body;

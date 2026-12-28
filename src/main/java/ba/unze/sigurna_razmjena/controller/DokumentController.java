@@ -13,6 +13,8 @@ import ba.unze.sigurna_razmjena.service.XmlValidacijaException;
 import jakarta.validation.Valid;
 import java.beans.PropertyEditorSupport;
 import java.util.List;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import java.util.Locale;
 import org.springframework.beans.propertyeditors.StringTrimmerEditor;
 import org.springframework.http.HttpStatus;
@@ -145,6 +147,17 @@ public class DokumentController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Dokument nije pronađen."));
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_XML)
+                .body(dokument.getXmlSadrzaj());
+    }
+
+    @GetMapping(value = "/{id}/xml/preuzmi", produces = MediaType.APPLICATION_XML_VALUE)
+    public ResponseEntity<String> preuzmiXmlDatoteku(@PathVariable Long id) {
+        Dokument dokument = dokumentService.nadjiPoId(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Dokument nije pronađen."));
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_XML)
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename("dokument-" + id + ".xml").build().toString())
                 .body(dokument.getXmlSadrzaj());
     }
 

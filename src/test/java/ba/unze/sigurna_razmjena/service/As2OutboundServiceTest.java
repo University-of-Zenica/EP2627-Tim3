@@ -15,6 +15,8 @@ import java.time.LocalDate;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -130,26 +132,33 @@ class As2OutboundServiceTest {
         verify(razmjenaRepository, never()).save(any());
     }
 
-    @Test
-    void posalji_dozvoljavaNoviPokusajNakonGreskeOdbijenoIliIsteklo() throws Exception {
+    @ParameterizedTest
+    @EnumSource(value = StatusRazmjene.class, names = {"GRESKA", "ODBIJENO", "ISTEKLO"})
+    void ponovi_stvaraNoviPokusajZaNeuspjeluRazmjenu(StatusRazmjene status) throws Exception {
         DokumentRepository dokumentRepository = mock(DokumentRepository.class);
         RazmjenaRepository razmjenaRepository = mock(RazmjenaRepository.class);
         Dokument dokument = kreirajValidanDokument(60L);
-        dokument.setStatus(StatusRazmjene.GRESKA);
-
+        dokument.setStatus(status);
         when(dokumentRepository.findById(60L)).thenReturn(Optional.of(dokument));
-        when(razmjenaRepository.existsByStatus(StatusRazmjene.POSLANO)).thenReturn(false);
-        when(razmjenaRepository.countByDokument_Id(60L)).thenReturn(1L);
-        when(razmjenaRepository.save(any(Razmjena.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(razmjenaRepository.countByDokument_Id(60L)).thenReturn(2L);
+        when(razmjenaRepository.save(any(Razmjena.class))).thenAnswer(i -> i.getArgument(0));
 
-        As2OutboundService service = new As2OutboundService(
-                dokumentRepository, razmjenaRepository, xmlDokumentService, tempDir.toString());
+        var service = new As2OutboundService(dokumentRepository, razmjenaRepository, xmlDokumentService, tempDir.toString());
+        Razmjena novi = service.ponovi(60L);
 
-        Razmjena razmjena = service.posalji(60L);
+        assertEquals(3, novi.getBrojPokusaja());
+        assertEquals("60-3", novi.getTrackingId());
+        assertTrue(Files.exists(tempDir.resolve("PartnerA-PartnerB-60-3.xml")));
+        assertEquals(StatusRazmjene.POSLANO, novi.getStatus());
+    }
 
-        assertEquals(2, razmjena.getBrojPokusaja());
-        assertEquals("60-2", razmjena.getTrackingId());
-        assertTrue(Files.exists(tempDir.resolve("PartnerA-PartnerB-60-2.xml")));
+    @Test
+    void ponovi_odbijaDokumentKojiNijeNeuspjesan() {
+        DokumentRepository dokumentRepository = mock(DokumentRepository.class);
+        RazmjenaRepository razmjenaRepository = mock(RazmjenaRepository.class);
+        when(dokumentRepository.findById(61L)).thenReturn(Optional.of(kreirajValidanDokument(61L)));
+        var service = new As2OutboundService(dokumentRepository, razmjenaRepository, xmlDokumentService, tempDir.toString());
+        assertThrows(IllegalStateException.class, () -> service.ponovi(61L));
+        verify(razmjenaRepository, never()).save(any());
     }
 }

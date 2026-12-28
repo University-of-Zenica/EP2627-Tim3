@@ -20,10 +20,14 @@ public interface RazmjenaRepository extends JpaRepository<Razmjena, Long> {
     List<Razmjena> findByStatusAndVrijemeSlanjaBefore(StatusRazmjene status, LocalDateTime vrijeme);
     long countByDokument_Id(Long dokumentId);
 
-    @Query("select r from Razmjena r join r.dokument d join d.primalac p where " +
+    @Query("select r from Razmjena r join r.dokument d join d.primalac p join d.posiljalac s where " +
             "(:status is null or r.status = :status) and (:tip is null or d.tip = :tip) and " +
-            "(:partner is null or lower(p.naziv) like lower(concat('%', :partner, '%'))) and " +
-            "(:od is null or r.vrijemeSlanja >= :od) and (:doUkljucujuci is null or r.vrijemeSlanja < :doUkljucujuci)")
+            "(:partner is null or lower(p.naziv) like lower(concat('%', :partner, '%')) or " +
+            "lower(s.naziv) like lower(concat('%', :partner, '%')) or " +
+            "lower(p.as2Id) like lower(concat('%', :partner, '%')) or " +
+            "lower(s.as2Id) like lower(concat('%', :partner, '%'))) and " +
+            "(:od is null or r.vrijemeSlanja >= :od) and (:doUkljucujuci is null or r.vrijemeSlanja < :doUkljucujuci) " +
+            "order by r.vrijemeSlanja desc, r.id desc")
     List<Razmjena> pretrazi(@Param("status") StatusRazmjene status,
                             @Param("tip") TipDokumenta tip,
                             @Param("partner") String partner,

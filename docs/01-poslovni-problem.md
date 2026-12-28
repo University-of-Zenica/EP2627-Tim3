@@ -53,3 +53,9 @@ Prototip demonstrira tehničku razmjenu strukturiranog XML dokumenta između dva
 - **Značenje MDN potvrde:** Pozitivan MDN potvrđuje da je AS2 poruka tehnički primljena i obrađena prema protokolu; ne znači da je primalac poslovno prihvatio narudžbu ili fakturu.
 - **Testni certifikati i transport:** Samopotpisani certifikati u razvojnom okruženju služe isključivo za testiranje i ne predstavljaju produkcijski identitet partnera. U trenutnoj fazi lokalna OpenAS2 komunikacija odvija se preko HTTP-a, dok je uvođenje HTTPS/TLS zaštite predviđeno kao naredni korak (ili dokumentovano kao ograničenje demonstracije), a opcija potpisanog MDN-a treba se strože potvrditi kroz sigurnosne dokaze.
 - **Pojednostavljen format i pojedinačno slanje:** Umjesto punih EDI/UBL standarda koristi se pojednostavljeni vlastiti XML format (`dokument.xsd`). Zbog pouzdanog uparivanja MDN odgovora u trenutnoj verziji integracije dozvoljena je najviše jedna aktivna razmjena u statusu `POSLANO` istovremeno.
+
+## 1.7 Poslovne koristi i kriteriji uspjeha
+
+Elektronska razmjena smanjuje potrebu za ručnim prepisivanjem narudžbi i faktura. Validacija prije slanja otkriva nepotpune dokumente, dok evidencija pokušaja i MDN potvrda olakšava provjeru tehničkog prijema. Korisnik može pronaći razmjenu prema partneru, datumu, tipu i statusu te ponoviti neuspješno slanje.
+
+U demonstraciji se korist provjerava kreiranjem validnog dokumenta, pregledom XML-a, praćenjem potvrde i pregledom historije nakon ponovnog slanja. Prototip ne mjeri stvarne poslovne uštede i ne potvrđuje poslovno prihvatanje dokumenta.

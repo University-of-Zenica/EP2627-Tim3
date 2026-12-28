@@ -94,3 +94,10 @@ Za mjerenje koristi se razlika između vremena slanja i vremena prijema MDN-a za
 * **Prosječno trajanje ciklusa (slanje → MDN):** **10,45 s** (najbrže **9,09 s** za `NAR-2026-0002`, najsporije **12,35 s** za `FAK-2026-0001`).
 * **Ukupno trajanje testne serije:** **73,13 s** (od `08:32:59.988581` do `08:34:13.121656`).
 * **Zapažanje o kašnjenju i integritetu:** Razlika između `VRIJEME_SLANJA` i vremenske oznake u `MESSAGE_ID` (sekundna preciznost, zona `+0100`) pokazuje da najveći dio vremena odlazi na periodično očitavanje direktorija (`outbox` / `mdn`) između aplikacije i OpenAS2 instanci (~5–9,4 s do generisanja AS2 poruke te dodatnih ~3–4,9 s do evidentiranja MDN-a u bazi). Jedinstveni `MESSAGE_ID` i različiti SHA-256 `MDN_MIC` sažeci potvrđuju da su sva tri dokumenta obrađena bez izmjene sadržaja.
+## Provjera sedmice 5 — 28.12.2026.
+
+Na Windowsu je izvršena komanda `.\mvnw.cmd test` s lokalnim JDK 27 i ciljnom Java verzijom 21. Rezultat je 38 testova, 0 grešaka, 0 neuspjeha i 0 preskočenih testova. Pokriveni su aplikacijski tok, validacija, obrada MDN-a i grešaka, ponovno slanje, XML preuzimanje te pretraga i datumski filteri. Maven testovi koriste izolovane testne podatke i ne zamjenjuju živi AS2 transport.
+
+Provjera `.\scripts\check-example-config.ps1` prošla je za četiri `.example` fajla. Reset je provjeren s `-WhatIf` i na privremenoj bazi, gdje je baza premještena u backup. Postojeći demo podaci nisu resetovani.
+
+Živi AS2 test nije ponovljen u ovoj provjeri. Raniji rezultati od 17.12. ostaju zaseban dokaz. Za konačnu predaju svaki član treba pokrenuti demo prema README-u i upisati rezultat u [checklistu](04-rotacija-checklista.md). Završni Git tag postaviti nakon te provjere.
